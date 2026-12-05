@@ -43,7 +43,10 @@ private:
     static void StartCameraShake(EngineType* engine,
                                 const Point2D& direction,
                                 float impactSpeed) {
-        auto& em = engine->GetEntityManager();
+                                        
+        auto& topSceneEvents = engine->GetScene();
+        auto& em = topSceneEvents.GetEntityManager();
+        //auto& em = engine->GetEntityManager();
 
         // Scale the shake according to the impact speed.
         float magnitude = std::clamp(impactSpeed * 0.015f, 1.0f, 7.0f);

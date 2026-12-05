@@ -26,7 +26,7 @@ class EngineView {
 public:
     virtual SoundManager& GetSoundManager() = 0;
     virtual SpriteManager& GetSpriteManager() = 0;
-    virtual EntityManager<Components...>& GetEntityManager() = 0;
+    //virtual EntityManager<Components...>& GetEntityManager() = 0;
     virtual WindowManager& GetWindowManager() = 0;
     virtual SceneView<Components...>& GetScene() = 0;
     virtual std::shared_ptr<SceneView<Components...>>  MakeScene() = 0;
@@ -49,7 +49,7 @@ public:
 
     SpriteManager& GetSpriteManager() override { return mSpriteManager; }
 
-    EntityManager<Components...>& GetEntityManager() override { return mEntityManager; }
+    //EntityManager<Components...>& GetEntityManager() override { return mEntityManager; }
 
     WindowManager& GetWindowManager() override { return mWindowManager; }
 
@@ -74,7 +74,7 @@ private:
     bool ProcessEvents();
     void DebugDraw();
 
-    EntityManager<Components...> mEntityManager;
+    //EntityManager<Components...> mEntityManager;
     SystemManager<Components...> mSystemManager;
     SpriteManager mSpriteManager;
     SoundManager mSoundManager;
@@ -152,7 +152,9 @@ void ECSEngine<Components...>::ApplySceneChanges() {
 template <typename... Components>
 bool ECSEngine<Components...>::ProcessEvents() {
     auto window = mWindowManager.GetWindow();
-    auto& em = mEntityManager;
+    auto& topSceneEvents = GetScene();
+    auto& em = topSceneEvents.GetEntityManager();
+    //auto& em = mEntityManager;
 
     // Save the previous frame's keyboard state.
     for (const Entity& entity : em) {
@@ -178,6 +180,7 @@ bool ECSEngine<Components...>::ProcessEvents() {
         if (event->is<sf::Event::Closed>()) {
             window->close();
         }
+        
 
         // Handle a key press.
         else if (const auto* keyPressed = event->getIf<sf::Event::KeyPressed>()) {

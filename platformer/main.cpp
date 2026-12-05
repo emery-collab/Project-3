@@ -29,6 +29,7 @@ std::string gResourcePath = "../assets/";
         ECSEngine::CameraFollower, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
         ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
+using Scene = ECSEngine::SceneView<COMPONENTS>;
 struct loadedSprites{
     int dictIdent = 0;
     char spriteName = 'z';
@@ -52,7 +53,7 @@ struct mapOrign{
     int gridW = 1;
     int gridH = 1;
 };
-void LoadMap(Engine& engine, const std::string& path, const std::string& file) {
+void LoadMap(Engine& engine, std::shared_ptr<Scene>& scene, const std::string& path, const std::string& file) {
     std::ifstream inf{ path+file };
     // If we couldn't open the output file stream for reading
     if (!inf)
@@ -102,7 +103,9 @@ void LoadMap(Engine& engine, const std::string& path, const std::string& file) {
         //std::cout << "inside mpGrid: " << strInput << '\n';
         map.push_back(strInput);
     }
-    auto& em = engine.GetEntityManager();
+    //std::shared_ptr<Scene> myScene = engine.MakeScene();
+    auto& em = scene->GetEntityManager();
+    //auto& em = engine.GetEntityManager();
     ECSEngine::SpriteID starID;
     starID = engine.GetSpriteManager().RegisterTexture(path+"spritesheet-tiles-default.png",
                 ECSEngine::Rect(ECSEngine::Point2D(640, 320), 64, 64));
@@ -179,12 +182,17 @@ int main(int argc, char* argv[]) {
     engine.GetSoundManager().RegisterSound(gResourcePath + "sfx_jump-high.ogg", "highJump");
     engine.GetSoundManager().RegisterSound(gResourcePath + "sfx_jump.ogg", "jump");
 
+    std::shared_ptr<Scene> myScene = engine.MakeScene();
+
+    auto& em = myScene->GetEntityManager();
     //load world map
-    LoadMap(engine, gResourcePath, "sky.map");
-    LoadMap(engine, gResourcePath, "world.map");
+    LoadMap(engine, myScene, gResourcePath, "sky.map");
+    LoadMap(engine, myScene,  gResourcePath, "world.map");
 
     // Place player
-    auto& em = engine.GetEntityManager();
+    //auto& topSceneEvents = myScene->GetScene();
+
+    //auto& em = engine.GetEntityManager();
     ECSEngine::SpriteID playerSpriteID;
     //purple guy
     playerSpriteID = engine.GetSpriteManager().RegisterTexture(gResourcePath+"spritesheet-characters-default.png",
@@ -274,7 +282,9 @@ int main(int argc, char* argv[]) {
 
 
     // Add all systems
-    auto& sm = engine.GetSystemManager();
+    //std::shared_ptr<Scene> myScene = engine.MakeScene();
+
+    auto& sm = myScene->GetSystemManager();
     sm.AddSystem(std::make_unique<ECSEngine::CollisionLateSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::GravitySystem<COMPONENTS>>());
@@ -284,7 +294,7 @@ int main(int argc, char* argv[]) {
     sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
-
+    engine.AddScene(myScene);
     engine.Run();
     return 0;
 }
