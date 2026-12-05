@@ -24,9 +24,9 @@ public:
 	const std::string & GetName() const override
 	{ static std::string name("GravitySystem"); return name; }
 	
-	tSystemReturn Run(EngineView<Components...> *engine) override
+	tSystemReturn Run(EngineView<Components...> *engine, SceneView<Components...>* scene) override
 	{
-		auto& em = engine->GetEntityManager();
+		auto& em = scene->GetEntityManager();
         const float dt = std::clamp(engine->GetDeltaTime(), 0.0f, 0.05f);
 
         for (const Entity& entity : em) {

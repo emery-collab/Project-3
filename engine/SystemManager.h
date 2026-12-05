@@ -11,26 +11,31 @@ template <typename... Components>
 class EngineView;
 
 template <typename... Components>
+class SceneView;
+
+template <typename... Components>
 class System {
 public:
     virtual ~System() = default;
-    virtual tSystemReturn Run(EngineView<Components...>* scene) = 0;
+    virtual tSystemReturn Run(EngineView<Components...>* view, SceneView<Components...>* scene) = 0;
     virtual const std::string& GetName() const = 0;
 };
 
 template <typename... Components>
 class SystemManager {
 public:
-    bool Run(EngineView<Components...>* scene) {
+    tSystemReturn Run(EngineView<Components...>* view, SceneView<Components...>* scene) {
+        //0 menas kContinue, 1 means kexit
         for (auto& system : mSystems) {
-            if (system->Run(scene) == kExit)  // system wants to exit
+            if (system->Run(view, scene) == kExit)  // system wants to exit
             {
                 std::cout << system->GetName() << " requested exit from system manager\n";
-                return false;
+                return kExit;
             }
         }
-        return true;
+        return kContinue;
     }
+
     void AddSystem(std::unique_ptr<System<Components...>>&& system) {
         mSystems.push_back(std::move(system));
     }

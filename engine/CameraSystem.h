@@ -21,8 +21,8 @@ public:
         return name;
     }
 
-    tSystemReturn Run(EngineView<Components...>* engine) override { 
-        auto& em = engine->GetEntityManager();
+    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override { 
+        auto& em = scene->GetEntityManager();
         auto& window = engine->GetWindowManager();
         for (const Entity& entity : em) {
             const EntityID cameraID = entity.GetID();

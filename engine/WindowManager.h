@@ -12,6 +12,7 @@ namespace ECSEngine {
 class WindowManager {
 public:
     WindowManager(unsigned int width, unsigned int height, const std::string& title);
+    WindowManager(std::shared_ptr<sf::RenderWindow> window);
     ~WindowManager() = default;
 
     // Shared ownership: the window stays alive while anyone holds this pointer.

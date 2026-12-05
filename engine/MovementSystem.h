@@ -16,8 +16,8 @@ public:
         return name;
     }
 
-    tSystemReturn Run(EngineView<Components...>* engine) override { 
-        auto& em = engine->GetEntityManager();
+    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override { 
+        auto& em = scene->GetEntityManager();
 
         // Time elapsed since the previous frame.
         const float dt = std::clamp(engine->GetDeltaTime(), 0.0f, 0.05f);

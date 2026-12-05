@@ -29,8 +29,8 @@ public:
             collision.collisionBox.height);
     }
 
-    tSystemReturn Run(EngineView<Components...>* engine) override { 
-        auto& em = engine->GetEntityManager();
+    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override { 
+        auto& em = scene->GetEntityManager();
         auto& spriteManager = engine->GetSpriteManager();
         auto& windowManager = engine->GetWindowManager();
 

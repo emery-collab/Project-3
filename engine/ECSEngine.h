@@ -15,6 +15,7 @@
 #include "SpriteManager.h"
 #include "SystemManager.h"
 #include "WindowManager.h"
+#include "Scene.h"
 #include <SFML/Graphics.hpp>
 #include <SFML/Window.hpp>
 
@@ -27,6 +28,10 @@ public:
     virtual SpriteManager& GetSpriteManager() = 0;
     virtual EntityManager<Components...>& GetEntityManager() = 0;
     virtual WindowManager& GetWindowManager() = 0;
+    virtual SceneView<Components...>& GetScene() = 0;
+    virtual std::shared_ptr<SceneView<Components...>>  MakeScene() = 0;
+    virtual void AddScene(std::shared_ptr<SceneView<Components...>> scene) = 0;
+    virtual void PopScene() = 0;
 
     // Returns the time elapsed since the previous frame, in seconds.
     virtual float GetDeltaTime() const = 0;
@@ -52,6 +57,19 @@ public:
 
     float GetDeltaTime() const override { return mDeltaTime; }
 
+    //return the last scene in the list
+    SceneView<Components...>& GetScene() override { return mScenes.get();}
+
+    std::shared_ptr<SceneView<Components...>> MakeScene() override {     
+        auto ptr = new SceneView<Components...>(mWindowManager);
+        return std::shared_ptr<SceneView<Components...>>(ptr);
+    }
+    void AddScene(std::shared_ptr<SceneView<Components...>> scene) override { mNewScenes.push_back(scene); }
+    
+    void PopScene() override {popFlag = true;}
+
+
+
 private:
     bool ProcessEvents();
     void DebugDraw();
@@ -69,6 +87,10 @@ private:
     // For debugging - pause and step the engine
     bool running, step;
     int debug;
+
+    std::vector<std::shared_ptr<SceneView<Components...>>> mScenes;
+    std::vector<std::shared_ptr<SceneView<Components...>>> mNewScenes;
+    bool popFlag = false;
 };
 
 template <typename... Components>

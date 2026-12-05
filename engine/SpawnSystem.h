@@ -22,8 +22,8 @@ public:
         return name;
     }
 
-    tSystemReturn Run(EngineView<Components...>* engine) override {
-        auto& em = engine->GetEntityManager();
+    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
+        auto& em = scene->GetEntityManager();
 
         // Store spawn information so entities can be created after iteration.
         struct SpawnData {Point2D location; SpriteID textureID; std::string spawnType;};
