@@ -99,7 +99,7 @@ public:
         }
         */
 
-        window->display();
+        //Ewindow->display();
 
         return kContinue;
     }

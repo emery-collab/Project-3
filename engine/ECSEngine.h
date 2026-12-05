@@ -58,11 +58,11 @@ public:
     float GetDeltaTime() const override { return mDeltaTime; }
 
     //return the last scene in the list
-    SceneView<Components...>& GetScene() override { return mScenes.get();}
+    SceneView<Components...>& GetScene() override { return *mScenes.back();}
 
-    std::shared_ptr<SceneView<Components...>> MakeScene() override {     
-        auto ptr = new SceneView<Components...>(mWindowManager);
-        return std::shared_ptr<SceneView<Components...>>(ptr);
+    std::shared_ptr<SceneView<Components...>> MakeScene() override {  
+        auto ptr = new ECSScene<Components...>(mWindowManager);
+        return std::shared_ptr<ECSScene<Components...>>(ptr);
     }
     void AddScene(std::shared_ptr<SceneView<Components...>> scene) override { mNewScenes.push_back(scene); }
     
@@ -91,6 +91,7 @@ private:
     std::vector<std::shared_ptr<SceneView<Components...>>> mScenes;
     std::vector<std::shared_ptr<SceneView<Components...>>> mNewScenes;
     bool popFlag = false;
+    void ApplySceneChanges();
 };
 
 template <typename... Components>
@@ -105,10 +106,14 @@ template <typename... Components>
 void ECSEngine<Components...>::Run() {
 
     auto window = mWindowManager.GetWindow();
+    ApplySceneChanges();
+    if(mScenes.empty())return;
     while (window->isOpen() && running) {
 
         // 1. Calculate elapsed time since the previous frame.
         mDeltaTime = mClock.restart().asSeconds();
+
+
 
         // 2. Process window and keyboard events.
         if (!ProcessEvents()) {
@@ -119,10 +124,29 @@ void ECSEngine<Components...>::Run() {
         window->clear();
 
         // 4. Run all registered systems.
-        if (!mSystemManager.Run(this)) {
-            break;
+        std::shared_ptr<SceneView<Components...>> topScene= mScenes.back();
+
+        if (topScene->DoOneFrame(this) == kSceneDone) {
+            popFlag = true;
         }
+        window->display();
+        ApplySceneChanges();
+        if(mScenes.empty()) return;
     }
+}
+
+template <typename... Components>
+void ECSEngine<Components...>::ApplySceneChanges() {
+        if(popFlag == true) {
+            mScenes.pop_back();
+            popFlag = false;
+        }
+        if(!mNewScenes.empty()){
+            for (std::shared_ptr<SceneView<Components...>> sc : mNewScenes) {
+                mScenes.push_back(sc);
+            }
+            mNewScenes.clear();
+        }
 }
 
 template <typename... Components>
