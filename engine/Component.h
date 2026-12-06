@@ -1,5 +1,9 @@
 #pragma once
 
+#include <string>
+#include "MathUtil.h"
+#include "SpriteManager.h"
+
 namespace ECSEngine {
 
 template <typename T>
