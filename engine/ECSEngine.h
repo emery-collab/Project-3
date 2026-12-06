@@ -33,7 +33,7 @@ public:
     virtual std::shared_ptr<SceneView<Components...>>  MakeScene() = 0;
     virtual void AddScene(std::shared_ptr<SceneView<Components...>> scene) = 0;
     virtual void PopScene() = 0;
-    virtual SoundManager& GetSoundManager() = 0;
+    virtual ShaderManager& GetShaderManager() = 0;
 
     // Returns the time elapsed since the previous frame, in seconds.
     virtual float GetDeltaTime() const = 0;
@@ -83,6 +83,7 @@ private:
     SpriteManager mSpriteManager;
     SoundManager mSoundManager;
     WindowManager mWindowManager;
+    ShaderManager mShaderManager;
 
     // Tracks elapsed time between frames.
     sf::Clock mClock;
