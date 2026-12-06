@@ -16,6 +16,7 @@
 #include "SystemManager.h"
 #include "WindowManager.h"
 #include "Scene.h"
+#include "ShaderManager.h"
 #include <SFML/Graphics.hpp>
 #include <SFML/Window.hpp>
 
@@ -32,6 +33,7 @@ public:
     virtual std::shared_ptr<SceneView<Components...>>  MakeScene() = 0;
     virtual void AddScene(std::shared_ptr<SceneView<Components...>> scene) = 0;
     virtual void PopScene() = 0;
+    virtual SoundManager& GetSoundManager() = 0;
 
     // Returns the time elapsed since the previous frame, in seconds.
     virtual float GetDeltaTime() const = 0;
@@ -46,6 +48,8 @@ public:
     void Run();
 
     SoundManager& GetSoundManager() override { return mSoundManager; }
+
+    ShaderManager& GetShaderManager() override { return mShaderManager; }
 
     SpriteManager& GetSpriteManager() override { return mSpriteManager; }
 
