@@ -16,7 +16,7 @@
 #include "SystemManager.h"
 #include "WindowManager.h"
 #include "Scene.h"
-#include "ShaderManager.h"
+//#include "ShaderManager.h"
 #include <SFML/Graphics.hpp>
 #include <SFML/Window.hpp>
 
@@ -33,7 +33,7 @@ public:
     virtual std::shared_ptr<SceneView<Components...>>  MakeScene() = 0;
     virtual void AddScene(std::shared_ptr<SceneView<Components...>> scene) = 0;
     virtual void PopScene() = 0;
-    virtual ShaderManager& GetShaderManager() = 0;
+    //virtual ShaderManager& GetShaderManager() = 0;
 
     // Returns the time elapsed since the previous frame, in seconds.
     virtual float GetDeltaTime() const = 0;
@@ -49,7 +49,7 @@ public:
 
     SoundManager& GetSoundManager() override { return mSoundManager; }
 
-    ShaderManager& GetShaderManager() override { return mShaderManager; }
+    //ShaderManager& GetShaderManager() override { return mShaderManager; }
 
     SpriteManager& GetSpriteManager() override { return mSpriteManager; }
 
@@ -57,7 +57,7 @@ public:
 
     WindowManager& GetWindowManager() override { return mWindowManager; }
 
-    SystemManager<Components...>& GetSystemManager() { return mSystemManager; }
+    //SystemManager<Components...>& GetSystemManager() { return mSystemManager; }
 
     float GetDeltaTime() const override { return mDeltaTime; }
 
@@ -79,11 +79,11 @@ private:
     void DebugDraw();
 
     //EntityManager<Components...> mEntityManager;
-    SystemManager<Components...> mSystemManager;
+    //SystemManager<Components...> mSystemManager;
     SpriteManager mSpriteManager;
     SoundManager mSoundManager;
     WindowManager mWindowManager;
-    ShaderManager mShaderManager;
+    //ShaderManager mShaderManager;
 
     // Tracks elapsed time between frames.
     sf::Clock mClock;
@@ -142,8 +142,10 @@ void ECSEngine<Components...>::Run() {
 
 template <typename... Components>
 void ECSEngine<Components...>::ApplySceneChanges() {
-        if(popFlag == true) {
-            mScenes.pop_back();
+        if (popFlag) {
+            if (!mScenes.empty()) {
+                mScenes.pop_back();
+            }
             popFlag = false;
         }
         if(!mNewScenes.empty()){

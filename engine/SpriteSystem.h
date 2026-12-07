@@ -2,6 +2,9 @@
 
 #include <bitset>
 #include <unordered_map>
+#include <algorithm>
+#include <string>
+#include <vector>
 
 #include "CameraComponent.h"
 #include "EntityManager.h"
@@ -10,21 +13,32 @@
 #include "SystemManager.h"
 #include <SFML/Graphics/Sprite.hpp>
 #include <SFML/Graphics/Texture.hpp>
+#include <SFML/Graphics/VertexArray.hpp>
+#include <SFML/Graphics/RenderStates.hpp>
+#include <SFML/Graphics/Shader.hpp>
 
 namespace ECSEngine {
 
 template <typename... Components>
 class SpriteSystem : public System<Components...> {
+    private:
+        struct SpriteBatch {
+            int layer;
+            std::string shaderName;
+            sf::VertexArray vertices;
+            SpriteBatch(int layer, const std::string& shaderName) : layer(layer), shaderName(shaderName), vertices(sf::PrimitiveType::Triangles) {}
+        };
+
+        Point2D mInitialCameraCenter;
+        bool mHasInitialCameraCenter = false;
+
 public:
     const std::string& GetName() const override {
         static std::string name("SpriteSystem");
         return name;
     }
-    static Rect GetWorldBox(const LocationComponent& location,
-                            const CollisionComponent& collision) {
-        return Rect(
-            Point2D(location.loc.x + collision.collisionBox.topLeft.x,
-                    location.loc.y + collision.collisionBox.topLeft.y),
+    static Rect GetWorldBox(const LocationComponent& location, const CollisionComponent& collision) {
+        return Rect(Point2D(location.loc.x + collision.collisionBox.topLeft.x, location.loc.y + collision.collisionBox.topLeft.y),
             collision.collisionBox.width,
             collision.collisionBox.height);
     }
@@ -32,74 +46,131 @@ public:
     tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override { 
         auto& em = scene->GetEntityManager();
         auto& spriteManager = engine->GetSpriteManager();
-        auto& windowManager = engine->GetWindowManager();
-
+        auto& windowManager = scene->GetWindowManager();
         auto window = windowManager.GetWindow();
 
-        // Clear the previous frame before drawing the current one.
-        window->clear(sf::Color::Black);
+        // Remember the initial camera position for parallax.
+        Point2D cameraCenter = windowManager.GetWorldCenter();
+
+        if (!mHasInitialCameraCenter) {
+            mInitialCameraCenter = cameraCenter;
+            mHasInitialCameraCenter = true;
+        }
+
+        float dt = engine->GetDeltaTime();
+
+        // Collect sprites in rendering order.
+        struct RenderItem {
+            EntityID id;
+            int layer;
+        };
+
+        std::vector<RenderItem> renderItems;
 
         for (const Entity& entity : em) {
             EntityID id = entity.GetID();
 
-            if (!em.validEntity(id)) {
+            if (!em.validEntity(id))
                 continue;
-            }
 
-            if (!em.template HasComponent<SpriteComponent>(id)) {
+            if (!em.template HasComponent<SpriteComponent>(id))
                 continue;
+
+            renderItems.push_back({id, em.template GetComponent<SpriteComponent>(id).layer});
+        }
+
+        // Stable sorting preserves entity order within each layer.
+        std::stable_sort(renderItems.begin(), renderItems.end(), [](const RenderItem& a, const RenderItem& b) {
+                return a.layer < b.layer;
             }
+        );
 
-            auto& spr = em.template GetComponent<SpriteComponent>(id);
+        std::vector<SpriteBatch> batches;
 
-            Point2D position = spr.bounds.topLeft;
+        for (const RenderItem& item : renderItems) {
 
-            // World-space sprites need a location component.
-            if (spr.worldSpace) {
-                if (!em.template HasComponent<LocationComponent>(id)) {
-                    continue;
+            auto& spr = em.template GetComponent<SpriteComponent>(item.id);
+
+            // Update animation.
+            if (spr.animated && !spr.animationFrames.empty()) {
+                spr.animationTimer += dt;
+
+                while (spr.animationTimer >= spr.animationFrameDuration) {
+                    spr.animationTimer -= spr.animationFrameDuration;
+                    spr.currentAnimationFrame = (spr.currentAnimationFrame + 1) % spr.animationFrames.size();
                 }
 
-                auto& loc = em.template GetComponent<LocationComponent>(id);
-                float windowWidth = windowManager.WorldToWindow(spr.bounds.width);
-                float windowHeight = windowManager.WorldToWindow(spr.bounds.height);
-                sf::Sprite& sprite = spriteManager.GetSprite(spr.textureID);
-                float scaleX = windowWidth/sprite.getTextureRect().size.x;
-                float scaleY = windowHeight/sprite.getTextureRect().size.y;
-
-                position = windowManager.WorldToWindow(loc.loc + spr.bounds.topLeft);
-                sprite.setScale({scaleX,scaleY});
+                spr.textureID = spr.animationFrames[spr.currentAnimationFrame];
             }
 
-            // Each entity may share a sprite ID, so update its position
-            // immediately before drawing it.
-            sf::Sprite& sprite = spriteManager.GetSprite(spr.textureID);
-            sprite.setPosition({position.x, position.y});
-            
+            // Calculate sprite position.
+            Point2D position = spr.bounds.topLeft;
 
-            window->draw(sprite);
+            float width = spr.bounds.width;
+            float height = spr.bounds.height;
+
+            if (spr.worldSpace) {
+                if (!em.template HasComponent<LocationComponent>(item.id))
+                    continue;
+
+                auto& loc = em.template GetComponent<LocationComponent>(item.id);
+
+                Point2D worldPosition = loc.loc + spr.bounds.topLeft;
+
+                // Apply parallax relative to initial camera position.
+                Point2D cameraMovement = cameraCenter - mInitialCameraCenter;
+
+                worldPosition = worldPosition + cameraMovement * (1.0f - spr.parallaxFactor);
+                position = windowManager.WorldToWindow(worldPosition);
+                width = windowManager.WorldToWindow(width);
+                height = windowManager.WorldToWindow(height);
+            }
+
+            // Get atlas texture coordinates.
+            sf::Sprite& sourceSprite = spriteManager.GetSprite(spr.textureID);
+
+            sf::IntRect textureRect = sourceSprite.getTextureRect();
+
+            float texLeft = static_cast<float>(textureRect.position.x);
+            float texTop = static_cast<float>(textureRect.position.y);
+            float texRight = texLeft + textureRect.size.x;
+            float texBottom = texTop + textureRect.size.y;
+
+            float left = position.x;
+            float top = position.y;
+            float right = left + width;
+            float bottom = top + height;
+
+            // Find or create a batch for this layer and shader.
+            if (batches.empty() || batches.back().layer != spr.layer || batches.back().shaderName != spr.shaderName) {
+                batches.emplace_back(spr.layer, spr.shaderName);
+            }
+
+            sf::VertexArray& vertices = batches.back().vertices;
+
+            // First triangle.
+            vertices.append(sf::Vertex(sf::Vector2f(left, top), sf::Color::White, sf::Vector2f(texLeft, texTop)));
+            vertices.append(sf::Vertex(sf::Vector2f(right, top), sf::Color::White, sf::Vector2f(texRight, texTop)));
+            vertices.append(sf::Vertex(sf::Vector2f(right, bottom), sf::Color::White, sf::Vector2f(texRight, texBottom)));
+
+            // Second triangle.
+            vertices.append(sf::Vertex(sf::Vector2f(left, top),sf::Color::White,sf::Vector2f(texLeft, texTop)));
+            vertices.append(sf::Vertex(sf::Vector2f(right, bottom), sf::Color::White, sf::Vector2f(texRight, texBottom)));
+            vertices.append(sf::Vertex(sf::Vector2f(left, bottom), sf::Color::White, sf::Vector2f(texLeft, texBottom)));
         }
 
-        /*
-        //temporary for debug of collision objects:
-        for (const Entity& entity : em) {
-            EntityID id = entity.GetID();
-            if (!em.validEntity(id)) {
-                continue;
-            }
-            if(em.template HasComponent<LocationComponent>(id) && em.template HasComponent<CollisionComponent>(id)){
-                // World-space sprites need a location component.
-                auto& loc = em.template GetComponent<LocationComponent>(id);
-                auto& coll = em.template GetComponent<CollisionComponent>(id);
-                Rect collLocRect = GetWorldBox(loc,coll);
-                Rect convCollLocRect = windowManager.WorldToWindow(collLocRect);
-                windowManager.DebugFrameRect(convCollLocRect,255,0,0);   
+        // Draw each compatible batch.
+        for (auto& batch : batches) {
 
+            sf::RenderStates states;
+            states.texture = &spriteManager.GetTexture();
+
+            if (!batch.shaderName.empty()) {
+                states.shader = scene->GetShaderManager().GetShader(batch.shaderName);
             }
+
+            window->draw(batch.vertices, states);
         }
-        */
-
-        //Ewindow->display();
 
         return kContinue;
     }

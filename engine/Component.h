@@ -1,13 +1,15 @@
 #pragma once
 
+#include <vector>
+#include <cstddef>
+
 namespace ECSEngine {
 
 template <typename T>
-class ComponentStorage {
-public:
+struct ComponentStorage {
     std::vector<T> mStorage;
-    std::vector<bool> mValid;       // Quickly track if a component is valid
-    std::vector<size_t> mFreeList;  // Avoid scanning for free slots
+    std::vector<bool> mValid;
+    std::vector<std::size_t> mFreeList;
 };
 
 }  // namespace ECSEngine

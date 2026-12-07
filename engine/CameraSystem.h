@@ -23,7 +23,7 @@ public:
 
     tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override { 
         auto& em = scene->GetEntityManager();
-        auto& window = engine->GetWindowManager();
+        auto& window = scene->GetWindowManager();
         for (const Entity& entity : em) {
             const EntityID cameraID = entity.GetID();
             if (em.validEntity(cameraID) && em.template HasComponent<CameraComponent>(cameraID)) {

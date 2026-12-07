@@ -2,6 +2,9 @@
 
 #include <bitset>
 #include <unordered_map>
+#include <string>
+#include <vector>
+#include <cstddef>
 
 #include "MathUtil.h"
 #include "SpriteManager.h"
@@ -10,14 +13,37 @@
 
 namespace ECSEngine {
 
-// The sprite rectangle is relative to the entity location in the world
-// This is only defined if an entity also has a LocationComponent.
 class SpriteComponent {
+
 public:
-    SpriteID textureID;
+    // Current sprite to render.
+    SpriteID textureID = 0;
+
+    // Sprite position and dimensions relative to its entity.
     Rect bounds;
-    bool worldSpace;  // If false, this sprite is drawn in screen space instead of world space
-private:
+
+    // Whether this sprite uses world or screen coordinates.
+    bool worldSpace = true;
+
+    // Rendering order.
+    int layer = 0;
+
+    // Parallax factor:
+    // 1.0 = normal camera movement
+    // 0.0 = stationary relative to screen
+    float parallaxFactor = 1.0f;
+
+    // Empty means no shader.
+    std::string shaderName;
+
+    // Animation information.
+    std::vector<SpriteID> animationFrames;
+    size_t currentAnimationFrame = 0;
+
+    float animationFrameDuration = 0.15f;
+    float animationTimer = 0.0f;
+
+    bool animated = false;
 };
 
 }  // namespace ECSEngine

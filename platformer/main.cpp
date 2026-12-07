@@ -23,7 +23,7 @@
 #include "SpriteSystem.h"
 #include "Keyboard.h"
 
-std::string gResourcePath = "../assets/";
+std::string gResourcePath = "assets/";
 #define COMPONENTS                                                                             \
     ECSEngine::LocationComponent, ECSEngine::MovementComponent, ECSEngine::CollisionComponent, \
         ECSEngine::SpriteComponent, ECSEngine::SpawnComponent, ECSEngine::CameraComponent,     \

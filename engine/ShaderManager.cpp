@@ -1,5 +1,6 @@
 #include "ShaderManager.h"
 #include <iostream>
+#include <cassert>
 
 namespace ECSEngine {
 

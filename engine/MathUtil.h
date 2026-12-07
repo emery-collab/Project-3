@@ -2,6 +2,7 @@
 #define MATHUTIL_H
 
 #include <iostream>
+#include <cassert>
 
 namespace ECSEngine {
 
@@ -14,13 +15,7 @@ struct Point2D {
     Point2D operator+(const Point2D &other) const { return Point2D(x + other.x, y + other.y); }
     Point2D operator-(const Point2D &other) const { return Point2D(x - other.x, y - other.y); }
     Point2D operator*(const float &scalar) const  { return Point2D(x * scalar, y * scalar); }
-    Point2D operator/(const float &scalar) const  { 
-        if(scalar !=0) {
-        return Point2D(x / scalar, y / scalar); }
-        else{
-            return Point2D(0,0);
-        }
-    }
+    Point2D operator/(const float &scalar) const { assert(scalar != 0); return Point2D(x / scalar, y / scalar); }
 };
 
 [[maybe_unused]] static std::ostream& operator<<(std::ostream& os, const Point2D& p) {
