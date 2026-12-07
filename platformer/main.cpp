@@ -21,6 +21,8 @@
 #include "SpriteComponent.h"
 #include "SpriteManager.h"
 #include "SpriteSystem.h"
+#include "ParticleComponent.h"
+#include "ParticleSystem.h"
 #include "Keyboard.h"
 
 std::string gResourcePath = "assets/";
@@ -28,7 +30,7 @@ std::string gResourcePath = "assets/";
     ECSEngine::LocationComponent, ECSEngine::MovementComponent, ECSEngine::CollisionComponent, \
         ECSEngine::SpriteComponent, ECSEngine::SpawnComponent, ECSEngine::CameraComponent,     \
         ECSEngine::CameraFollower, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
-        ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent
+        ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent,ECSEngine::ParticleComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 using Scene = ECSEngine::SceneView<COMPONENTS>;
 using View = ECSEngine::EngineView<COMPONENTS>;
@@ -354,6 +356,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     ECSEngine::RespawnComponent respwComp{};
     respwComp.loc = spawn;
     em.AddComponent(id, respwComp);
+
     
     // Setup score component
     ECSEngine::ScoreComponent scoreComp{};
@@ -404,8 +407,6 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     camShkeComp.offset = ECSEngine::Point2D(0,19);
     em.AddComponent(camID, camShkeComp);
 
-
-
     // Add all systems
     //std::shared_ptr<Scene> myScene = engine.MakeScene();
 
@@ -420,6 +421,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<PauseKeySystem>());
+    sm.AddSystem(std::make_unique<ECSEngine::ParticleSystem<COMPONENTS>>());
     return myScene;
 }
 
