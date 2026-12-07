@@ -21,6 +21,7 @@
 #include "SpriteComponent.h"
 #include "SpriteManager.h"
 #include "SpriteSystem.h"
+#include "Keyboard.h"
 
 std::string gResourcePath = "../assets/";
 #define COMPONENTS                                                                             \
@@ -30,6 +31,7 @@ std::string gResourcePath = "../assets/";
         ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 using Scene = ECSEngine::SceneView<COMPONENTS>;
+using View = ECSEngine::EngineView<COMPONENTS>;
 struct loadedSprites{
     int dictIdent = 0;
     char spriteName = 'z';
@@ -53,7 +55,7 @@ struct mapOrign{
     int gridW = 1;
     int gridH = 1;
 };
-void LoadMap(Engine& engine, std::shared_ptr<Scene>& scene, const std::string& path, const std::string& file) {
+void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& path, const std::string& file) {
     std::ifstream inf{ path+file };
     // If we couldn't open the output file stream for reading
     if (!inf)
@@ -160,28 +162,99 @@ void LoadMap(Engine& engine, std::shared_ptr<Scene>& scene, const std::string& p
         }   
     }
 }
+class PauseSystem : public ECSEngine::System<COMPONENTS>{
+    public:
+        const std::string& GetName() const override {
+            static std::string name("PauseSystem");
+            return name;
+        }
+
+    ECSEngine::tSystemReturn Run([[maybe_unused]] View* engine, Scene* scene) override {
+            auto& em = scene->GetEntityManager();
+
+        for (const ECSEngine::Entity& entity : em) {
+            ECSEngine::EntityID id = entity.GetID();
+
+            if (!em.validEntity(id)) {
+                continue;
+            }
+
+            if (!em.template HasComponent<ECSEngine::InputComponent>(id)) {
+                continue;
+            }
 
 
-int main(int argc, char* argv[]) {
-    if (argc >= 3 && argv[1] == std::string("-path")) {
-        gResourcePath = argv[2];
+            auto& input = em.template GetComponent<ECSEngine::InputComponent>(id);
+            
+            const bool pause = input.keydown[ECSEngine::Key::Escape];
+
+            const bool escapePressed = pause && !input.lastKeydown[ECSEngine::Key::Escape];
+
+            if(escapePressed){
+                input.keydown.reset();
+                engine->PopScene();
+                //engine->AddScene(MakeGameScene(*engine));
+            }
+
+            
+        }
+        return ECSEngine::kContinue;
     }
-    std::cout << "Usage: " << argv[0] << " [-path resource_path]\n";
-    std::cout << "Using resource path: " << gResourcePath << "\n";
+};
+std::shared_ptr<Scene> MakePauseScene(View& engine) {
+    std::shared_ptr<Scene> myScene = engine.MakeScene();
+    auto& em = myScene->GetEntityManager();
+    ECSEngine::EntityID id = em.CreateEntity("pause"); 
 
-    // Engine test code
-    Engine engine(1024, 768, "Test Engine");
+    //EntityID id = entity.GetID();
 
-    // Load sounds
+    ECSEngine::InputComponent inptComp{id};
+    em.AddComponent(id, inptComp);
+    
 
-    engine.GetSoundManager().RegisterSound(gResourcePath + "error_008.ogg", "error");
-    engine.GetSoundManager().RegisterSound(gResourcePath + "footstep_grass_003.ogg", "grassFootsteps");
-    engine.GetSoundManager().RegisterSound(gResourcePath + "footstep_snow_001.ogg", "snowFootsteps");
-    engine.GetSoundManager().RegisterSound(gResourcePath + "laserLarge_000.ogg", "laser");
-    engine.GetSoundManager().RegisterSound(gResourcePath + "sfx_gem.ogg", "gem");
-    engine.GetSoundManager().RegisterSound(gResourcePath + "sfx_jump-high.ogg", "highJump");
-    engine.GetSoundManager().RegisterSound(gResourcePath + "sfx_jump.ogg", "jump");
+    auto& sm = myScene->GetSystemManager();
+    sm.AddSystem(std::make_unique<PauseSystem>());
+    return myScene;
 
+}
+class PauseKeySystem : public ECSEngine::System<COMPONENTS>{
+    public:
+        const std::string& GetName() const override {
+            static std::string name("PauseKeySystem");
+            return name;
+        }
+
+    ECSEngine::tSystemReturn Run([[maybe_unused]] View* engine, Scene* scene) override {
+            auto& em = scene->GetEntityManager();
+
+        for (const ECSEngine::Entity& entity : em) {
+            ECSEngine::EntityID id = entity.GetID();
+
+            if (!em.validEntity(id)) {
+                continue;
+            }
+
+            if (!em.template HasComponent<ECSEngine::InputComponent>(id)) {
+                continue;
+            }
+
+            auto& input = em.template GetComponent<ECSEngine::InputComponent>(id);
+            const bool pause = input.keydown[ECSEngine::Key::Escape];
+
+            const bool escapePressed = pause && !input.lastKeydown[ECSEngine::Key::Escape];
+
+            if(escapePressed){
+                input.keydown.reset();
+                //engine->PopScene();
+                engine->AddScene(MakePauseScene(*engine));
+            }
+
+            
+        }
+        return ECSEngine::kContinue;
+    }
+};
+std::shared_ptr<Scene> MakeGameScene(View& engine) {
     std::shared_ptr<Scene> myScene = engine.MakeScene();
 
     auto& em = myScene->GetEntityManager();
@@ -294,7 +367,87 @@ int main(int argc, char* argv[]) {
     sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
-    engine.AddScene(myScene);
+    sm.AddSystem(std::make_unique<PauseKeySystem>());
+    return myScene;
+}
+
+
+class MenuSystem : public ECSEngine::System<COMPONENTS>{
+    public:
+        const std::string& GetName() const override {
+            static std::string name("MenuSystem");
+            return name;
+        }
+
+    ECSEngine::tSystemReturn Run([[maybe_unused]] View* engine, Scene* scene) override {
+            auto& em = scene->GetEntityManager();
+
+        for (const ECSEngine::Entity& entity : em) {
+            ECSEngine::EntityID id = entity.GetID();
+
+            if (!em.validEntity(id)) {
+                continue;
+            }
+
+            if (!em.template HasComponent<ECSEngine::InputComponent>(id)) {
+                continue;
+            }
+
+            auto& input = em.template GetComponent<ECSEngine::InputComponent>(id);
+            const bool pause = input.keydown[ECSEngine::Key::Enter];
+
+            const bool enterPressed = pause && !input.lastKeydown[ECSEngine::Key::Enter];
+
+            if(enterPressed){
+                engine->PopScene();
+                engine->AddScene(MakeGameScene(*engine));
+            }
+
+            
+        }
+        return ECSEngine::kContinue;
+    }
+};
+
+std::shared_ptr<Scene> MakeMenuScene(View& engine) {
+    std::shared_ptr<Scene> myScene = engine.MakeScene();
+    auto& em = myScene->GetEntityManager();
+    ECSEngine::EntityID id = em.CreateEntity("menu"); 
+
+    //EntityID id = entity.GetID();
+
+    ECSEngine::InputComponent inptComp{id};
+    em.AddComponent(id, inptComp);
+    
+
+    auto& sm = myScene->GetSystemManager();
+    sm.AddSystem(std::make_unique<MenuSystem>());
+    return myScene;
+
+}
+
+int main(int argc, char* argv[]) {
+    if (argc >= 3 && argv[1] == std::string("-path")) {
+        gResourcePath = argv[2];
+    }
+    std::cout << "Usage: " << argv[0] << " [-path resource_path]\n";
+    std::cout << "Using resource path: " << gResourcePath << "\n";
+
+    // Engine test code
+    Engine engine(1024, 768, "Test Engine");
+
+    // Load sounds
+
+    engine.GetSoundManager().RegisterSound(gResourcePath + "error_008.ogg", "error");
+    engine.GetSoundManager().RegisterSound(gResourcePath + "footstep_grass_003.ogg", "grassFootsteps");
+    engine.GetSoundManager().RegisterSound(gResourcePath + "footstep_snow_001.ogg", "snowFootsteps");
+    engine.GetSoundManager().RegisterSound(gResourcePath + "laserLarge_000.ogg", "laser");
+    engine.GetSoundManager().RegisterSound(gResourcePath + "sfx_gem.ogg", "gem");
+    engine.GetSoundManager().RegisterSound(gResourcePath + "sfx_jump-high.ogg", "highJump");
+    engine.GetSoundManager().RegisterSound(gResourcePath + "sfx_jump.ogg", "jump");
+    //engine.AddScene(MakeGameScene(engine));
+    engine.AddScene(MakeMenuScene(engine));
     engine.Run();
     return 0;
+
 }
