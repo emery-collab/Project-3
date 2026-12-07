@@ -3,7 +3,7 @@
 namespace ECSEngine {
 
 struct ParticleComponent {
-    float lifeLeftToLive = 3.0f;
+    float lifeLeftToLive = 0.0f;
 };
 
 }  

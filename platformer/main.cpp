@@ -355,13 +355,6 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     camShkeComp.offset = ECSEngine::Point2D(0,19);
     em.AddComponent(camID, camShkeComp);
 
-    ECSEngine::EntityID partID = em.CreateEntity("particle");
-    ECSEngine::ParticleComponent partComp{};
-    partComp.lifeLeftToLive = 3.0f;
-    em.AddComponent(partID, partComp);
-
-
-
     // Add all systems
     //std::shared_ptr<Scene> myScene = engine.MakeScene();
 
