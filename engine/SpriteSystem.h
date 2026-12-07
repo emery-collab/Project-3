@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "CameraComponent.h"
+#include "CollisionComponent.h"
 #include "EntityManager.h"
 #include "MathUtil.h"
 #include "SpriteManager.h"
@@ -91,8 +92,60 @@ public:
 
             auto& spr = em.template GetComponent<SpriteComponent>(item.id);
 
-            // Update animation.
-            if (spr.animated && !spr.animationFrames.empty()) {
+            // Update movement-based animation.
+            if (spr.animateOnMovement && !spr.animationFrames.empty() &&
+                em.template HasComponent<MovementComponent>(item.id) &&
+                em.template HasComponent<CollisionComponent>(item.id)) {
+
+                auto& movement = em.template GetComponent<MovementComponent>(item.id);
+                auto& collision = em.template GetComponent<CollisionComponent>(item.id);
+
+                // Determine the player's animation state.
+                if (!collision.onGround) {
+
+                    // Player is airborne.
+                    spr.animated = false;
+                    spr.animationTimer = 0.0f;
+
+                    if (movement.velocity.y < 0.0f) {
+                        // Moving upward.
+                        spr.textureID = spr.jumpTextureID;
+                    }
+                    else {
+                        // Moving downward.
+                        spr.textureID = spr.fallTextureID;
+                    }
+                }
+                else if (std::abs(movement.velocity.x) > 20.0f) {
+                    
+                    // Player is grounded and moving horizontally.
+                    if (!spr.animated) {
+                        spr.animated = true;
+                        spr.currentAnimationFrame = 0;
+                        spr.animationTimer = 0.0f;
+                    }
+
+                    spr.animationTimer += dt;
+
+                    while (spr.animationTimer >= spr.animationFrameDuration) {
+                        spr.animationTimer -= spr.animationFrameDuration;
+                        spr.currentAnimationFrame = (spr.currentAnimationFrame + 1) % spr.animationFrames.size();
+                    }
+
+                    spr.textureID =
+                        spr.animationFrames[spr.currentAnimationFrame];
+                }
+                else {
+
+                    // Player is standing still.
+                    spr.animated = false;
+                    spr.currentAnimationFrame = 0;
+                    spr.animationTimer = 0.0f;
+                    spr.textureID = spr.idleTextureID;
+                }
+            }
+            // Preserve ordinary looping animations for other entities.
+            else if (spr.animated && !spr.animationFrames.empty()) {
                 spr.animationTimer += dt;
 
                 while (spr.animationTimer >= spr.animationFrameDuration) {

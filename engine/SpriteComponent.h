@@ -5,9 +5,11 @@
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <cmath>
 
 #include "MathUtil.h"
 #include "SpriteManager.h"
+#include "LocationComponent.h"
 #include <SFML/Graphics/Sprite.hpp>
 #include <SFML/Graphics/Texture.hpp>
 
@@ -44,6 +46,17 @@ public:
     float animationTimer = 0.0f;
 
     bool animated = false;
+    // Movement-based animation.
+    // Idle sprite, displayed when the entity is not moving.
+    SpriteID idleTextureID = 0;
+
+    // jump/fall sprite
+    SpriteID jumpTextureID = 0;
+    SpriteID fallTextureID = 0;
+
+    // Automatically animate when the entity moves horizontally.
+    bool animateOnMovement = false;
+
 };
 
 }  // namespace ECSEngine
