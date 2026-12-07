@@ -5,6 +5,7 @@ namespace ECSEngine {
 WindowManager::WindowManager(unsigned int width, unsigned int height, const std::string& title)
     : mWindow(std::make_shared<sf::RenderWindow>(sf::VideoMode({width, height}), title)) {
         mWorldUnitsPerPixel = 1;
+        mWindow->setKeyRepeatEnabled(false);
     }
 WindowManager::WindowManager(std::shared_ptr<sf::RenderWindow> window)
     : mWindow(window) {
