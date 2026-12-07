@@ -121,6 +121,7 @@ public:
                 Point2D cameraMovement = cameraCenter - mInitialCameraCenter;
 
                 worldPosition = worldPosition + cameraMovement * (1.0f - spr.parallaxFactor);
+                position = windowManager.WorldToWindow(worldPosition);
                 width = windowManager.WorldToWindow(width);
                 height = windowManager.WorldToWindow(height);
             }
