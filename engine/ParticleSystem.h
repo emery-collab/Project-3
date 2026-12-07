@@ -86,7 +86,7 @@ void ParticleBurst(EntityManager<Components...>& em, Point2D spot, SpriteID spr)
         static std::uniform_real_distribution<float> burstDistributionSpeed(100.0f, 200.0f);   
         float speedForPartcle = burstDistributionSpeed(generator);  
 
-        static std::uniform_real_distribution<float> burstDistributionLifetime(1.0f, 3.0f);   
+        static std::uniform_real_distribution<float> burstDistributionLifetime(0.25f, 0.5f);   
         float lifeForPartcle = burstDistributionLifetime(generator);  
 
         // Location component.
@@ -112,7 +112,7 @@ void ParticleBurst(EntityManager<Components...>& em, Point2D spot, SpriteID spr)
 
         MovementComponent movement{};
         movement.velocity = Point2D(std::cos(angle) * speed, std::sin(angle) * speed);
-        GravityComponent gravity{Point2D(0.0f,1000.0f)};
+        GravityComponent gravity{Point2D(0.0f,200.0f)};
         em.AddComponent(parID, movement);
         em.AddComponent(parID, gravity);
     }
