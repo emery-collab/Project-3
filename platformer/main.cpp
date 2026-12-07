@@ -162,6 +162,98 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
         }   
     }
 }
+class PauseSystem : public ECSEngine::System<COMPONENTS>{
+    public:
+        const std::string& GetName() const override {
+            static std::string name("PauseSystem");
+            return name;
+        }
+
+    ECSEngine::tSystemReturn Run([[maybe_unused]] View* engine, Scene* scene) override {
+            auto& em = scene->GetEntityManager();
+
+        for (const ECSEngine::Entity& entity : em) {
+            ECSEngine::EntityID id = entity.GetID();
+
+            if (!em.validEntity(id)) {
+                continue;
+            }
+
+            if (!em.template HasComponent<ECSEngine::InputComponent>(id)) {
+                continue;
+            }
+
+
+            auto& input = em.template GetComponent<ECSEngine::InputComponent>(id);
+            
+            const bool pause = input.keydown[ECSEngine::Key::Escape];
+
+            const bool escapePressed = pause && !input.lastKeydown[ECSEngine::Key::Escape];
+
+            if(escapePressed){
+                input.keydown.reset();
+                engine->PopScene();
+                //engine->AddScene(MakeGameScene(*engine));
+            }
+
+            
+        }
+        return ECSEngine::kContinue;
+    }
+};
+std::shared_ptr<Scene> MakePauseScene(View& engine) {
+    std::shared_ptr<Scene> myScene = engine.MakeScene();
+    auto& em = myScene->GetEntityManager();
+    ECSEngine::EntityID id = em.CreateEntity("pause"); 
+
+    //EntityID id = entity.GetID();
+
+    ECSEngine::InputComponent inptComp{id};
+    em.AddComponent(id, inptComp);
+    
+
+    auto& sm = myScene->GetSystemManager();
+    sm.AddSystem(std::make_unique<PauseSystem>());
+    return myScene;
+
+}
+class PauseKeySystem : public ECSEngine::System<COMPONENTS>{
+    public:
+        const std::string& GetName() const override {
+            static std::string name("PauseKeySystem");
+            return name;
+        }
+
+    ECSEngine::tSystemReturn Run([[maybe_unused]] View* engine, Scene* scene) override {
+            auto& em = scene->GetEntityManager();
+
+        for (const ECSEngine::Entity& entity : em) {
+            ECSEngine::EntityID id = entity.GetID();
+
+            if (!em.validEntity(id)) {
+                continue;
+            }
+
+            if (!em.template HasComponent<ECSEngine::InputComponent>(id)) {
+                continue;
+            }
+
+            auto& input = em.template GetComponent<ECSEngine::InputComponent>(id);
+            const bool pause = input.keydown[ECSEngine::Key::Escape];
+
+            const bool escapePressed = pause && !input.lastKeydown[ECSEngine::Key::Escape];
+
+            if(escapePressed){
+                input.keydown.reset();
+                //engine->PopScene();
+                engine->AddScene(MakePauseScene(*engine));
+            }
+
+            
+        }
+        return ECSEngine::kContinue;
+    }
+};
 std::shared_ptr<Scene> MakeGameScene(View& engine) {
     std::shared_ptr<Scene> myScene = engine.MakeScene();
 
@@ -275,6 +367,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<PauseKeySystem>());
     return myScene;
 }
 
@@ -315,6 +408,7 @@ class MenuSystem : public ECSEngine::System<COMPONENTS>{
         return ECSEngine::kContinue;
     }
 };
+
 std::shared_ptr<Scene> MakeMenuScene(View& engine) {
     std::shared_ptr<Scene> myScene = engine.MakeScene();
     auto& em = myScene->GetEntityManager();
@@ -331,7 +425,6 @@ std::shared_ptr<Scene> MakeMenuScene(View& engine) {
     return myScene;
 
 }
-
 
 int main(int argc, char* argv[]) {
     if (argc >= 3 && argv[1] == std::string("-path")) {
