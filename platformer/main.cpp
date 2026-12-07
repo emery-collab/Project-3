@@ -318,10 +318,40 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     //auto& topSceneEvents = myScene->GetScene();
 
     //auto& em = engine.GetEntityManager();
-    ECSEngine::SpriteID playerSpriteID;
+
     //purple guy
-    playerSpriteID = engine.GetSpriteManager().RegisterTexture(gResourcePath+"spritesheet-characters-default.png",
-                ECSEngine::Rect(ECSEngine::Point2D(140, 140), 116, 116));
+    // Register the purple player's animation frames.
+    // Each sprite occupies a 128x128 cell, with a 116x116 crop.
+
+    // Idle sprite: second row.
+    ECSEngine::SpriteID playerIdleSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "spritesheet-characters-default.png",
+        ECSEngine::Rect(ECSEngine::Point2D(140, 140), 116, 116));
+
+    // Jumping sprite: purple character, bottom row.
+    ECSEngine::SpriteID playerJumpSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "spritesheet-characters-default.png",
+        ECSEngine::Rect(ECSEngine::Point2D(140, 908), 116, 116));
+
+    // Falling sprite: last row.
+    ECSEngine::SpriteID playerFallSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "spritesheet-characters-default.png",
+        ECSEngine::Rect(ECSEngine::Point2D(140, 908), 116, 116));
+
+    // Walking animation frames.
+    std::vector<ECSEngine::SpriteID> playerWalkFrames;
+
+    for (int i = 1; i < 6; ++i) {
+        ECSEngine::SpriteID frameID = engine.GetSpriteManager().RegisterTexture(
+            gResourcePath + "spritesheet-characters-default.png",
+            ECSEngine::Rect(ECSEngine::Point2D(140, 140 + i * 128), 116, 116));
+
+        playerWalkFrames.push_back(frameID);
+    }
+    // First frame is the initial player sprite.
+    ECSEngine::SpriteID playerSpriteID = playerIdleSpriteID;
+
+
     ECSEngine::EntityID id = em.CreateEntity("player");
     ECSEngine::Point2D spawn(13 * 64.0f, 6 * 64.0f);
     //location component
@@ -335,6 +365,19 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     sprComp.bounds = ECSEngine::Rect(ECSEngine::Point2D(0.0f, 0.0f), 64*s, 64*s);
     sprComp.worldSpace = true;
     sprComp.layer = 4;
+    //animation settings
+    //Jump/Fall/Idle settings
+    sprComp.idleTextureID = playerIdleSpriteID;
+    sprComp.jumpTextureID = playerJumpSpriteID;
+    sprComp.fallTextureID = playerFallSpriteID;
+    //Walking animation.
+    sprComp.animationFrames = playerWalkFrames;
+    sprComp.currentAnimationFrame = 0;
+    sprComp.animationFrameDuration = 0.12f;
+    sprComp.animationTimer = 0.0f;
+    sprComp.animated = false;
+    sprComp.idleTextureID = playerIdleSpriteID;
+    sprComp.animateOnMovement = true;
     em.AddComponent(id, sprComp);
     //collision
     ECSEngine::CollisionComponent collComp{};
