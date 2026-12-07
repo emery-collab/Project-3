@@ -12,6 +12,7 @@
 #include "ScoreComponent.h"
 #include "SoundManager.h"
 #include "SystemManager.h"
+#include "SpawnComponent.h"
 
 namespace ECSEngine {
 
@@ -75,7 +76,8 @@ public:
     tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
         auto& em = scene->GetEntityManager();
         constexpr float kEpsilon = 0.001f;
-
+        struct StarData {Point2D location; SpriteID textureID;};
+        std::vector<StarData> pendingSpawns;
         // Resolve every moving, non-static entity against static collision
         // geometry. The previous box is in world coordinates (saved by
         // CollisionLateSystem before MovementSystem runs).
@@ -259,10 +261,28 @@ public:
                         }
                     }
                 }
-            // Play landing sound only when the player first touches the ground.
-            if (entity.GetType() == "player" && !wasOnGround && collision.onGround) {
-                engine->GetSoundManager().GetSound("grassFootsteps").play();
-            }
+                //find starID
+                EntityID starID = 0;
+                bool foundStar = false;
+                for (const Entity& starEntity : em) {
+                    starID = starEntity.GetID();
+                    if (em.template HasComponent<SpawnComponent>(starID)) {
+                        foundStar = true;
+                        break;
+                    }
+                }
+                // Play landing sound only when the player first touches the ground.
+                if (entity.GetType() == "player" && !wasOnGround && collision.onGround) {
+                    engine->GetSoundManager().GetSound("grassFootsteps").play();
+
+                    const auto& playerLocation = em.template GetComponent<LocationComponent>(id);
+                    if(foundStar) {
+                        auto& spawn = em.template GetComponent<SpawnComponent>(starID);
+                        Point2D adjustedLocation(playerLocation.loc.x, playerLocation.loc.y +32.0f);
+                        pendingSpawns.push_back({adjustedLocation, spawn.spawnTextureID});
+                    }
+
+                }
             
             // end collision loop for object instance
             }
@@ -364,8 +384,14 @@ public:
 
                 // Remove after iteration so EntityManager's entity list is
                 // not modified while it is being traversed.
+
+                
                 for (EntityID starID : collectedStars) {
                     if (em.validEntity(starID)) {
+                        const auto& starLocation = em.template GetComponent<LocationComponent>(starID);
+                        const auto& starSprite = em.template GetComponent<SpriteComponent>(starID);
+                        
+                        pendingSpawns.push_back({starLocation.loc, starSprite.textureID});
                         em.RemoveEntity(starID);
                     }
                 }
@@ -402,7 +428,13 @@ public:
                 engine->GetSoundManager().GetSound("error").play();
             }
         }
-
+        size_t vectorSize = pendingSpawns.size();
+        for(size_t i = 0; i < vectorSize;i++){
+            auto& back = pendingSpawns.back();
+            ParticleBurst(em, back.location, back.textureID);
+            pendingSpawns.pop_back();
+        }
+            
         return kContinue;
     }
 };
