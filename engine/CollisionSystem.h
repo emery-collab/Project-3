@@ -75,7 +75,8 @@ public:
     tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
         auto& em = scene->GetEntityManager();
         constexpr float kEpsilon = 0.001f;
-
+        struct StarData {Point2D location; SpriteID textureID;};
+        std::vector<StarData> pendingSpawns;
         // Resolve every moving, non-static entity against static collision
         // geometry. The previous box is in world coordinates (saved by
         // CollisionLateSystem before MovementSystem runs).
@@ -207,7 +208,8 @@ public:
                             if (star) movement.velocity.y = -std::abs(movement.velocity.y) * 0.8f;
                             else {
                                 movement.velocity.y = 0.0f;
-                                collision.onGround = true;
+                                  struct StarData {Point2D location; SpriteID textureID;};
+        std::vector<StarData> pendingSpawns;      collision.onGround = true;
                             }
                         } else {
                             location.loc.y += overlapBottom;
@@ -364,8 +366,14 @@ public:
 
                 // Remove after iteration so EntityManager's entity list is
                 // not modified while it is being traversed.
+
+                
                 for (EntityID starID : collectedStars) {
                     if (em.validEntity(starID)) {
+                        const auto& starLocation = em.template GetComponent<LocationComponent>(starID);
+                        const auto& starSprite = em.template GetComponent<SpriteComponent>(starID);
+                        
+                        pendingSpawns.push_back({starLocation.loc, starSprite.textureID});
                         em.RemoveEntity(starID);
                     }
                 }
@@ -402,7 +410,13 @@ public:
                 engine->GetSoundManager().GetSound("error").play();
             }
         }
-
+        size_t vectorSize = pendingSpawns.size();
+        for(size_t i = 0; i < vectorSize;i++){
+            auto& back = pendingSpawns.back();
+            ParticleBurst(em, back.location,back.textureID);
+            pendingSpawns.pop_back();
+        }
+            
         return kContinue;
     }
 };
