@@ -105,6 +105,7 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
         //std::cout << "inside mpGrid: " << strInput << '\n';
         map.push_back(strInput);
     }
+
     //std::shared_ptr<Scene> myScene = engine.MakeScene();
     auto& em = scene->GetEntityManager();
     //auto& em = engine.GetEntityManager();
@@ -117,14 +118,19 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
             auto it = spriteMap.find(ch);
             if (it == spriteMap.end()) continue;
             const loadedSprites& entry = it->second;
-            float x = mp.Toplx + col * mp.tileW;
-            float y = mp.Toply + row * mp.tileH;
+            // this explicitly prevents type casting, causing the negative positions to overflow when converted to unsigned int
+            // this would place the map coordinates billions of tiles away offscreen accidentally
+            float x = static_cast<float>(mp.Toplx) + static_cast<float>(col) * mp.tileW;
+            float y = static_cast<float>(mp.Toply) + static_cast<float>(row) * mp.tileH;
 
+            // Create entity
             ECSEngine::EntityID id = em.CreateEntity(std::string(1, ch));
-            //location component
+
+            // location component
             ECSEngine::LocationComponent locComp{};
-            locComp.loc = ECSEngine::Point2D(x,y);
+            locComp.loc = ECSEngine::Point2D(x, y);
             em.AddComponent(id, locComp);
+
             //Sprite component
             ECSEngine::SpriteComponent sprComp{};
             sprComp.textureID = entry.spriteID;
@@ -133,17 +139,25 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
 
             // Assign background parallax layers.
             if (file == "sky.map") {
-                if (ch == 'w') {
+                if (ch == 'q') {
+                    // Distant clouds
                     sprComp.layer = 0;
                     sprComp.parallaxFactor = 0.2f;
                 }
-                else if (ch == 'c' || ch == 'm' || ch == 't' || ch == 'h') {
+                else if (ch == 'r') {
+                    // Middle-distance hills
                     sprComp.layer = 1;
                     sprComp.parallaxFactor = 0.5f;
                 }
-                else if (ch == 'b') {
+                else if (ch == 'f') {
+                    // Foreground landscape
                     sprComp.layer = 2;
                     sprComp.parallaxFactor = 0.8f;
+                }
+                else if (ch == 'b') {
+                    // Background fill
+                    sprComp.layer = 0;
+                    sprComp.parallaxFactor = 0.2f;
                 }
             }
             else {
