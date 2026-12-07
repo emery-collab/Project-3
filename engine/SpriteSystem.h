@@ -46,7 +46,7 @@ public:
     tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override { 
         auto& em = scene->GetEntityManager();
         auto& spriteManager = engine->GetSpriteManager();
-        auto& windowManager = engine->GetWindowManager();
+        auto& windowManager = scene->GetWindowManager();
         auto window = windowManager.GetWindow();
 
         // Remember the initial camera position for parallax.
@@ -120,8 +120,7 @@ public:
                 // Apply parallax relative to initial camera position.
                 Point2D cameraMovement = cameraCenter - mInitialCameraCenter;
 
-                worldPosition = worldPosition - cameraMovement * spr.parallaxFactor;
-                position = windowManager.WorldToWindow(worldPosition);
+                worldPosition = worldPosition + cameraMovement * (1.0f - spr.parallaxFactor);
                 width = windowManager.WorldToWindow(width);
                 height = windowManager.WorldToWindow(height);
             }

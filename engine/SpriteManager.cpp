@@ -54,7 +54,9 @@ SpriteID SpriteManager::RegisterTexture(const std::string& texturePath, const Re
     // Create an image containing only the requested sprite.
     sf::Image spriteImage(sf::Vector2u(width, height), sf::Color::Transparent);
 
-    spriteImage.copy(original, sf::Vector2u(0, 0), sf::IntRect(sf::Vector2i(sourceX, sourceY), sf::Vector2i(width, height)));
+    //assert to fix warning
+    bool copied = spriteImage.copy(original, sf::Vector2u(0, 0), sf::IntRect(sf::Vector2i(sourceX, sourceY), sf::Vector2i(width, height)));
+    assert(copied);
 
     // Copy the extracted sprite into the atlas.
     sf::Vector2u atlasPosition(mNextX, mNextY);

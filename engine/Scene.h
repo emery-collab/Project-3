@@ -1,6 +1,7 @@
 #pragma once
 
 // #include "ECSEngine.h"
+#include "ShaderManager.h"
 
 namespace ECSEngine {
     enum tSceneReturn {
@@ -13,6 +14,7 @@ namespace ECSEngine {
         virtual EntityManager<Components...> &GetEntityManager() = 0;
         virtual WindowManager &GetWindowManager() = 0;
         virtual SystemManager<Components...> &GetSystemManager() = 0;
+        virtual ShaderManager& GetShaderManager() = 0;
         virtual tSceneReturn DoOneFrame(EngineView<Components...> *engine) = 0;
     };
 
@@ -32,6 +34,10 @@ namespace ECSEngine {
         {
             return mSystemManager;
         }
+        ShaderManager& GetShaderManager() override 
+        {
+            return mShaderManager;
+        }
         [[nodiscard]] tSceneReturn DoOneFrame(EngineView<Components...> *engine) override
         {
             if (mSystemManager.Run(engine, this) == kExit)
@@ -46,6 +52,7 @@ namespace ECSEngine {
         {}
         EntityManager<Components...> mEntityManager;
         SystemManager<Components...> mSystemManager;
+        ShaderManager mShaderManager;
         WindowManager mWindowManager;
     };
 }
