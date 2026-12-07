@@ -26,18 +26,6 @@ public:
         return mTexture;
     }
 
-    /*
-    struct SpriteData{
-        sf::Texture* texData;
-        Rect rectangle;
-        sf::Sprite sprite;
-        SpriteData(sf::Texture& t,const Rect& r)
-        : texData(&t),rectangle(r),sprite(*texData){
-            sprite.setTextureRect(sf::IntRect({(int)r.topLeft.x, (int)r.topLeft.y}, {(int)r.width, (int)r.height}));
-        }
-    };
-    */
-
 private:
     // Replaced the old variables and implemenation to use a shelf-stacking approach
     static constexpr unsigned int ATLAS_SIZE = 2048;

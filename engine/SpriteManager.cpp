@@ -17,8 +17,7 @@ SpriteID SpriteManager::RegisterTexture(const std::string& texturePath, const Re
     sf::Image original;
 
     if (!original.loadFromFile(texturePath)) {
-        std::cerr << "Failed to load texture: "
-                  << texturePath << "\n";
+        std::cerr << "Failed to load texture: " << texturePath << "\n";
         return static_cast<SpriteID>(-1);
     }
 
@@ -26,22 +25,16 @@ SpriteID SpriteManager::RegisterTexture(const std::string& texturePath, const Re
     int sourceX = static_cast<int>(sourceRect.topLeft.x);
     int sourceY = static_cast<int>(sourceRect.topLeft.y);
 
-    unsigned int width =
-        static_cast<unsigned int>(sourceRect.width);
-
-    unsigned int height =
-        static_cast<unsigned int>(sourceRect.height);
+    unsigned int width = static_cast<unsigned int>(sourceRect.width);
+    unsigned int height = static_cast<unsigned int>(sourceRect.height);
 
     // Validate source rectangle.
     sf::Vector2u originalSize = original.getSize();
 
-    if (sourceX < 0 || sourceY < 0 ||
-        width == 0 || height == 0 ||
-        static_cast<unsigned int>(sourceX) + width > originalSize.x ||
+    if (sourceX < 0 || sourceY < 0 || width == 0 || height == 0 || static_cast<unsigned int>(sourceX) + width > originalSize.x ||
         static_cast<unsigned int>(sourceY) + height > originalSize.y)
     {
-        std::cerr << "Invalid source rectangle: "
-                  << texturePath << "\n";
+        std::cerr << "Invalid source rectangle: " << texturePath << "\n";
         return static_cast<SpriteID>(-1);
     }
 
@@ -59,19 +52,9 @@ SpriteID SpriteManager::RegisterTexture(const std::string& texturePath, const Re
     }
 
     // Create an image containing only the requested sprite.
-    sf::Image spriteImage(
-        sf::Vector2u(width, height),
-        sf::Color::Transparent
-    );
+    sf::Image spriteImage(sf::Vector2u(width, height), sf::Color::Transparent);
 
-    spriteImage.copy(
-        original,
-        sf::Vector2u(0, 0),
-        sf::IntRect(
-            sf::Vector2i(sourceX, sourceY),
-            sf::Vector2i(width, height)
-        )
-    );
+    spriteImage.copy(original, sf::Vector2u(0, 0), sf::IntRect(sf::Vector2i(sourceX, sourceY), sf::Vector2i(width, height)));
 
     // Copy the extracted sprite into the atlas.
     sf::Vector2u atlasPosition(mNextX, mNextY);
@@ -79,13 +62,7 @@ SpriteID SpriteManager::RegisterTexture(const std::string& texturePath, const Re
     mTexture.update(spriteImage, atlasPosition);
 
     // Create a sprite referencing the atlas.
-    sf::Sprite sprite(
-        mTexture,
-        sf::IntRect(
-            sf::Vector2i(mNextX, mNextY),
-            sf::Vector2i(width, height)
-        )
-    );
+    sf::Sprite sprite(mTexture, sf::IntRect(sf::Vector2i(mNextX, mNextY), sf::Vector2i(width, height)));
 
     SpriteID id = mSprites.size();
 

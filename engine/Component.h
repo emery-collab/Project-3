@@ -6,12 +6,24 @@
 
 namespace ECSEngine {
 
-template <typename T>
-class ComponentStorage {
+class SpriteComponent {
 public:
-    std::vector<T> mStorage;
-    std::vector<bool> mValid;       // Quickly track if a component is valid
-    std::vector<size_t> mFreeList;  // Avoid scanning for free slots
+    SpriteID textureID = 0;
+    Rect bounds;
+    bool worldSpace = true;
+
+    // Rendering layer.
+    int layer = 0;
+
+    // Empty means no shader.
+    std::string shaderName;
+
+    // Animation information.
+    std::vector<SpriteID> animationFrames;
+    float animationFrameDuration = 0.15f;
+    float animationTimer = 0.0f;
+    size_t currentAnimationFrame = 0;
+    bool animated = false;
 };
 
-}  // namespace ECSEngine
+}
