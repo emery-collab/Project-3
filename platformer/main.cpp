@@ -331,7 +331,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     // Jumping sprite: purple character, bottom row.
     ECSEngine::SpriteID playerJumpSpriteID = engine.GetSpriteManager().RegisterTexture(
         gResourcePath + "spritesheet-characters-default.png",
-        ECSEngine::Rect(ECSEngine::Point2D(140, 908), 116, 116));
+        ECSEngine::Rect(ECSEngine::Point2D(140, 396), 116, 116));
 
     // Falling sprite: last row.
     ECSEngine::SpriteID playerFallSpriteID = engine.GetSpriteManager().RegisterTexture(
