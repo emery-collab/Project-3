@@ -76,6 +76,8 @@ public:
             sprite.textureID = data.textureID;
             sprite.bounds = Rect(Point2D(0.0f, 00.0f), 64, 64);
             sprite.worldSpace = true;
+            sprite.layer = 4;
+            sprite.shaderName = "gold_tint";
             em.AddComponent(starID, sprite);
 
             // Collision component.

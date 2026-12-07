@@ -107,6 +107,7 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
         //std::cout << "inside mpGrid: " << strInput << '\n';
         map.push_back(strInput);
     }
+
     //std::shared_ptr<Scene> myScene = engine.MakeScene();
     auto& em = scene->GetEntityManager();
     //auto& em = engine.GetEntityManager();
@@ -119,20 +120,63 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
             auto it = spriteMap.find(ch);
             if (it == spriteMap.end()) continue;
             const loadedSprites& entry = it->second;
-            float x = mp.Toplx + col * mp.tileW;
-            float y = mp.Toply + row * mp.tileH;
+            // this explicitly prevents type casting, causing the negative positions to overflow when converted to unsigned int
+            // this would place the map coordinates billions of tiles away offscreen accidentally
+            float x = static_cast<float>(mp.Toplx) + static_cast<float>(col) * mp.tileW;
+            float y = static_cast<float>(mp.Toply) + static_cast<float>(row) * mp.tileH;
 
+            // Create entity
             ECSEngine::EntityID id = em.CreateEntity(std::string(1, ch));
-            //location component
+
+            // location component
             ECSEngine::LocationComponent locComp{};
-            locComp.loc = ECSEngine::Point2D(x,y);
+            locComp.loc = ECSEngine::Point2D(x, y);
             em.AddComponent(id, locComp);
+
             //Sprite component
             ECSEngine::SpriteComponent sprComp{};
             sprComp.textureID = entry.spriteID;
             sprComp.bounds = ECSEngine::Rect(ECSEngine::Point2D(0.0f, 0.0f), entry.locW, entry.locH);
             sprComp.worldSpace = true;
+
+            // Assign background parallax layers.
+            if (file == "sky.map") {
+                if (ch == 'q') {
+                    // Distant clouds
+                    sprComp.layer = 0;
+                    sprComp.parallaxFactor = 0.2f;
+                }
+                else if (ch == 'r') {
+                    // Middle-distance hills
+                    sprComp.layer = 1;
+                    sprComp.parallaxFactor = 0.5f;
+                }
+                else if (ch == 'f') {
+                    // Foreground landscape
+                    sprComp.layer = 2;
+                    sprComp.parallaxFactor = 0.8f;
+                }
+                else if (ch == 'b') {
+                    // Background fill
+                    sprComp.layer = 0;
+                    sprComp.parallaxFactor = 0.2f;
+                }
+            }
+            else {
+                // Main gameplay world.
+                sprComp.layer = 3;
+                sprComp.parallaxFactor = 1.0f;
+            }
+
+            // After the parallax assignments, register shaders
+            if (file == "world.map") {
+                if (ch == 'x') {
+                    sprComp.shaderName = "grayscale";
+                }
+            }
+
             em.AddComponent(id, sprComp);
+
             //collision component
             if(entry.dictIdent==2){
                 ECSEngine::CollisionComponent collComp{};
@@ -259,6 +303,12 @@ class PauseKeySystem : public ECSEngine::System<COMPONENTS>{
 std::shared_ptr<Scene> MakeGameScene(View& engine) {
     std::shared_ptr<Scene> myScene = engine.MakeScene();
 
+    // Register gameplay shaders.
+    auto& shaderManager = myScene->GetShaderManager();
+
+    shaderManager.RegisterShader(gResourcePath + "grayscale.frag", "grayscale");
+    shaderManager.RegisterShader(gResourcePath + "gold_tint.frag", "gold_tint");
+
     auto& em = myScene->GetEntityManager();
     //load world map
     LoadMap(engine, myScene, gResourcePath, "sky.map");
@@ -284,6 +334,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     float s = 1.2f;
     sprComp.bounds = ECSEngine::Rect(ECSEngine::Point2D(0.0f, 0.0f), 64*s, 64*s);
     sprComp.worldSpace = true;
+    sprComp.layer = 4;
     em.AddComponent(id, sprComp);
     //collision
     ECSEngine::CollisionComponent collComp{};
@@ -326,6 +377,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
         sprCompScore.textureID = scoreComp.digitTextureID[0];
         sprCompScore.bounds = ECSEngine::Rect(ECSEngine::Point2D(16+j*64,16), 64, 64);
         sprCompScore.worldSpace = false;
+        sprCompScore.layer = 5;
         em.AddComponent(scoreComp.digitID[j], sprCompScore);
     }
     ECSEngine::EntityID scoreEntity = em.CreateEntity("score");
@@ -448,7 +500,7 @@ int main(int argc, char* argv[]) {
     engine.GetSoundManager().RegisterSound(gResourcePath + "sfx_jump-high.ogg", "highJump");
     engine.GetSoundManager().RegisterSound(gResourcePath + "sfx_jump.ogg", "jump");
     //engine.AddScene(MakeGameScene(engine));
-    engine.AddScene(MakeMenuScene(engine));
+    engine.AddScene(MakeGameScene(engine));
     engine.Run();
     return 0;
 
