@@ -191,7 +191,7 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
                     sprComp.parallaxFactor = 0.5f;
                 }
                 else if (ch == 'L') {
-                    sprComp.layer = 5;
+                    sprComp.layer = 4;
                     sprComp.parallaxFactor = 0.8f;
                 }
                 else if (ch == 'f') {
