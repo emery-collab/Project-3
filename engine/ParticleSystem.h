@@ -32,7 +32,7 @@ public:
             }
 
             // Particle requires both components.
-            if (!em.template HasComponent<ParticleComponent>(id)) {
+            if (!em.template HasComponent<ParticleComponent>(id) || !em.template HasComponent<ParticleComponent>(id)) {
                 continue;
             }
 
