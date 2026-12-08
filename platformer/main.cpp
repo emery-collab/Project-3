@@ -23,6 +23,7 @@
 #include "SpriteSystem.h"
 #include "ParticleComponent.h"
 #include "ParticleSystem.h"
+#include "FlockComponent.h"
 #include "Keyboard.h"
 
 std::string gResourcePath = "assets/";
@@ -30,7 +31,7 @@ std::string gResourcePath = "assets/";
     ECSEngine::LocationComponent, ECSEngine::MovementComponent, ECSEngine::CollisionComponent, \
         ECSEngine::SpriteComponent, ECSEngine::SpawnComponent, ECSEngine::CameraComponent,     \
         ECSEngine::CameraFollower, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
-        ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent,ECSEngine::ParticleComponent
+        ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent,ECSEngine::ParticleComponent,ECSEngine::FlockComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 using Scene = ECSEngine::SceneView<COMPONENTS>;
 using View = ECSEngine::EngineView<COMPONENTS>;
@@ -485,6 +486,55 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     camShkeComp.offset = ECSEngine::Point2D(0,19);
     em.AddComponent(camID, camShkeComp);
 
+    //bee Sprite component
+    // Open eye wing up sprite
+    ECSEngine::EntityID beeID = em.CreateEntity("bee");
+    ECSEngine::SpriteID beeOneSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "spritesheet-enemies-default.png",
+        ECSEngine::Rect(ECSEngine::Point2D(192, 320), 64, 64));
+    // closed eye sprite
+    ECSEngine::SpriteID beeTwoSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "spritesheet-enemies-default.png",
+        ECSEngine::Rect(ECSEngine::Point2D(448, 64), 64, 64));
+
+    // open eye wing down
+    ECSEngine::SpriteID beeThreeSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "spritesheet-enemies-default.png",
+        ECSEngine::Rect(ECSEngine::Point2D(448, 128), 64, 64));
+
+
+    ECSEngine::SpriteComponent beeSprComp{};
+    float beeSize = 0.5f;
+    beeSprComp.bounds = ECSEngine::Rect(ECSEngine::Point2D(0.0f, 0.0f), 64*beeSize, 64*beeSize);
+    beeSprComp.worldSpace = true;
+    beeSprComp.layer = 3;
+    //animation settings
+    //Jump/Fall/Idle settings
+    std::vector<ECSEngine::SpriteID> beeFrames;
+    beeFrames.push_back(beeOneSpriteID);
+    beeFrames.push_back(beeTwoSpriteID);
+    beeFrames.push_back(beeThreeSpriteID);
+    beeFrames.push_back(beeTwoSpriteID);
+    beeFrames.push_back(beeOneSpriteID);
+    //Walking animation.
+    beeSprComp.animationFrames = beeFrames;
+    beeSprComp.currentAnimationFrame = 0;
+    beeSprComp.animationFrameDuration = 0.3f;
+    beeSprComp.animationTimer = 0.0f;
+    beeSprComp.animated = true;
+    em.AddComponent(beeID, beeSprComp);
+
+    ECSEngine::LocationComponent beeLocComp{};
+    beeLocComp.loc = ECSEngine::Point2D(16+464,600);
+    em.AddComponent(beeID, beeLocComp);
+
+    ECSEngine::MovementComponent beeMoveComp{};
+    beeMoveComp.velocity = ECSEngine::Point2D(32,0);
+    em.AddComponent(beeID, beeMoveComp);
+
+    ECSEngine::FlockComponent beeFlockComp{};
+    beeFlockComp.speed = 3.0f;
+    em.AddComponent(beeID, beeFlockComp);
     // Add all systems
     //std::shared_ptr<Scene> myScene = engine.MakeScene();
 
@@ -557,8 +607,6 @@ std::shared_ptr<Scene> MakeMenuScene(View& engine) {
         gResourcePath + "title.png", ECSEngine::Rect(ECSEngine::Point2D(0, 0), 661, 75));
     ECSEngine::SpriteID instructionID = engine.GetSpriteManager().RegisterTexture(
         gResourcePath + "pressenter.png", ECSEngine::Rect(ECSEngine::Point2D(0, 0), 427, 75));
-    
-   
 
     ECSEngine::Rect window = engine.GetWindowManager().GetWindowBounds();
 
