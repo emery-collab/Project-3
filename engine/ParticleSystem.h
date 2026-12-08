@@ -88,7 +88,7 @@ void ParticleBurst(EntityManager<Components...>& em, Point2D spot, SpriteID spr,
         static std::uniform_real_distribution<float> burstDistributionSpeed(100.0f, 200.0f);   
         float speedForPartcle = burstDistributionSpeed(generator);  
 
-        static std::uniform_real_distribution<float> burstDistributionLifetime(1.0f, 2.0f);   
+        static std::uniform_real_distribution<float> burstDistributionLifetime(0.25f, 0.5f);   
         float lifeForPartcle = burstDistributionLifetime(generator);  
 
         // Location component.
