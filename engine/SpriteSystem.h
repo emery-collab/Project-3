@@ -177,8 +177,20 @@ public:
 
                 // Apply parallax relative to initial camera position.
                 Point2D cameraMovement = cameraCenter - mInitialCameraCenter;
+                Point2D parallaxOffset = cameraMovement * (1.0f - spr.parallaxFactor);
 
-                worldPosition = worldPosition + cameraMovement * (1.0f - spr.parallaxFactor);
+                // Snap horizontal parallax movement to the pixel grid.
+                float pixelSize = windowManager.GetWorldScale();
+
+                if (pixelSize > 0.0f) {
+                    parallaxOffset.x = std::round(parallaxOffset.x / pixelSize) * pixelSize;
+                }
+
+                // This game only uses horizontal camera movement.
+                // Do not apply vertical parallax movement during screen shake.
+                parallaxOffset.y = 0.0f;
+
+                worldPosition = worldPosition + parallaxOffset;
                 position = windowManager.WorldToWindow(worldPosition);
                 width = windowManager.WorldToWindow(width);
                 height = windowManager.WorldToWindow(height);
