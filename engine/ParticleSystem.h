@@ -20,7 +20,6 @@ public:
     tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override { 
         auto& em = scene->GetEntityManager();
 
-
         // Time elapsed since the previous frame.
         const float dt = std::clamp(engine->GetDeltaTime(), 0.0f, 0.05f);
 
@@ -33,7 +32,7 @@ public:
             }
 
             // Particle requires both components.
-            if (!em.template HasComponent<ParticleComponent>(id)) {
+            if (!em.template HasComponent<ParticleComponent>(id) || !em.template HasComponent<ParticleComponent>(id)) {
                 continue;
             }
 
@@ -45,13 +44,16 @@ public:
             // }
            
             auto& lifetime = em.template GetComponent<ParticleComponent>(id);
-
+            auto& sprite = em.template GetComponent<SpriteComponent>(id);
 
             // Update position using velocity and elapsed time.
 
             
 
-            lifetime.lifeLeftToLive -= dt;
+            lifetime.lifeLeftToLive -= 5*dt;
+
+            sprite.bounds.width = lifetime.startWidth*(lifetime.lifeLeftToLive/ lifetime.lifeStart);
+            sprite.bounds.height = lifetime.startHeight*(lifetime.lifeLeftToLive/ lifetime.lifeStart);
 
             if(lifetime.lifeLeftToLive< 0.0f){
                 em.RemoveEntity(id);
@@ -64,7 +66,7 @@ public:
 };
 
 template <typename... Components>
-void ParticleBurst(EntityManager<Components...>& em, Point2D spot, SpriteID spr) {
+void ParticleBurst(EntityManager<Components...>& em, Point2D spot, SpriteID spr, const std::string& shaderType) {
     struct ParticleData {Point2D location; SpriteID textureID;};
     static std::mt19937 generator(std::random_device{}());
     static std::uniform_real_distribution<float> burstAmount(3.0f, 6.0f);   
@@ -100,10 +102,16 @@ void ParticleBurst(EntityManager<Components...>& em, Point2D spot, SpriteID spr)
         sprite.bounds = Rect(Point2D(0.0f, 00.0f), sizeForPartcle, sizeForPartcle);
         sprite.worldSpace = true;
         sprite.layer = 4; // Render particles above background and world.
+        if(shaderType == "land") sprite.shaderName = "white";
+        if(shaderType == "star") sprite.shaderName = "gold_tint";
+
         em.AddComponent(parID, sprite);
 
         ParticleComponent life{};
         life.lifeLeftToLive = lifeForPartcle;
+        life.lifeStart = lifeForPartcle; 
+        life.startHeight = sizeForPartcle;
+        life.startWidth = sizeForPartcle;
         em.AddComponent(parID, life);
 
         // Movement component with a random direction.

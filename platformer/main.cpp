@@ -23,6 +23,7 @@
 #include "SpriteSystem.h"
 #include "ParticleComponent.h"
 #include "ParticleSystem.h"
+#include "FlockComponent.h"
 #include "Keyboard.h"
 
 std::string gResourcePath = "assets/";
@@ -30,7 +31,7 @@ std::string gResourcePath = "assets/";
     ECSEngine::LocationComponent, ECSEngine::MovementComponent, ECSEngine::CollisionComponent, \
         ECSEngine::SpriteComponent, ECSEngine::SpawnComponent, ECSEngine::CameraComponent,     \
         ECSEngine::CameraFollower, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
-        ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent,ECSEngine::ParticleComponent
+        ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent,ECSEngine::ParticleComponent,ECSEngine::FlockComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 using Scene = ECSEngine::SceneView<COMPONENTS>;
 using View = ECSEngine::EngineView<COMPONENTS>;
@@ -375,6 +376,8 @@ class PauseKeySystem : public ECSEngine::System<COMPONENTS>{
         return ECSEngine::kContinue;
     }
 };
+
+
 std::shared_ptr<Scene> MakeGameScene(View& engine) {
     std::shared_ptr<Scene> myScene = engine.MakeScene();
 
@@ -383,6 +386,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
 
     shaderManager.RegisterShader(gResourcePath + "grayscale.frag", "grayscale");
     shaderManager.RegisterShader(gResourcePath + "gold_tint.frag", "gold_tint");
+    shaderManager.RegisterShader(gResourcePath + "white.frag", "white");
     shaderManager.RegisterShader(gResourcePath + "sun_pulse.frag", "sun_pulse");
 
     auto& em = myScene->GetEntityManager();
@@ -526,6 +530,55 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     camShkeComp.offset = ECSEngine::Point2D(0,19);
     em.AddComponent(camID, camShkeComp);
 
+    //bee Sprite component
+    // Open eye wing up sprite
+    ECSEngine::EntityID beeID = em.CreateEntity("bee");
+    ECSEngine::SpriteID beeOneSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "spritesheet-enemies-default.png",
+        ECSEngine::Rect(ECSEngine::Point2D(192, 320), 64, 64));
+    // closed eye sprite
+    ECSEngine::SpriteID beeTwoSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "spritesheet-enemies-default.png",
+        ECSEngine::Rect(ECSEngine::Point2D(448, 64), 64, 64));
+
+    // open eye wing down
+    ECSEngine::SpriteID beeThreeSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "spritesheet-enemies-default.png",
+        ECSEngine::Rect(ECSEngine::Point2D(448, 128), 64, 64));
+
+
+    ECSEngine::SpriteComponent beeSprComp{};
+    float beeSize = 0.5f;
+    beeSprComp.bounds = ECSEngine::Rect(ECSEngine::Point2D(0.0f, 0.0f), 64*beeSize, 64*beeSize);
+    beeSprComp.worldSpace = true;
+    beeSprComp.layer = 3;
+    //animation settings
+    //Jump/Fall/Idle settings
+    std::vector<ECSEngine::SpriteID> beeFrames;
+    beeFrames.push_back(beeOneSpriteID);
+    beeFrames.push_back(beeTwoSpriteID);
+    beeFrames.push_back(beeThreeSpriteID);
+    beeFrames.push_back(beeTwoSpriteID);
+    beeFrames.push_back(beeOneSpriteID);
+    //Walking animation.
+    beeSprComp.animationFrames = beeFrames;
+    beeSprComp.currentAnimationFrame = 0;
+    beeSprComp.animationFrameDuration = 0.3f;
+    beeSprComp.animationTimer = 0.0f;
+    beeSprComp.animated = true;
+    em.AddComponent(beeID, beeSprComp);
+
+    ECSEngine::LocationComponent beeLocComp{};
+    beeLocComp.loc = ECSEngine::Point2D(16+464,600);
+    em.AddComponent(beeID, beeLocComp);
+
+    ECSEngine::MovementComponent beeMoveComp{};
+    beeMoveComp.velocity = ECSEngine::Point2D(32,0);
+    em.AddComponent(beeID, beeMoveComp);
+
+    ECSEngine::FlockComponent beeFlockComp{};
+    beeFlockComp.speed = 3.0f;
+    em.AddComponent(beeID, beeFlockComp);
     // Add all systems
     //std::shared_ptr<Scene> myScene = engine.MakeScene();
 
@@ -598,8 +651,6 @@ std::shared_ptr<Scene> MakeMenuScene(View& engine) {
         gResourcePath + "title.png", ECSEngine::Rect(ECSEngine::Point2D(0, 0), 661, 75));
     ECSEngine::SpriteID instructionID = engine.GetSpriteManager().RegisterTexture(
         gResourcePath + "pressenter.png", ECSEngine::Rect(ECSEngine::Point2D(0, 0), 427, 75));
-    
-   
 
     ECSEngine::Rect window = engine.GetWindowManager().GetWindowBounds();
 
@@ -629,7 +680,117 @@ std::shared_ptr<Scene> MakeMenuScene(View& engine) {
     return myScene;
 
 }
+class EndSystem : public ECSEngine::System<COMPONENTS>{
+    public:
+        const std::string& GetName() const override {
+            static std::string name("PauseKeySystem");
+            return name;
+        }
 
+    ECSEngine::tSystemReturn Run([[maybe_unused]] View* engine, Scene* scene) override {
+            auto& em = scene->GetEntityManager();
+
+        for (const ECSEngine::Entity& entity : em) {
+            ECSEngine::EntityID id = entity.GetID();
+
+            if (!em.validEntity(id)) {
+                continue;
+            }
+
+            if (!em.template HasComponent<ECSEngine::InputComponent>(id)) {
+                continue;
+            }
+
+            auto& input = em.template GetComponent<ECSEngine::InputComponent>(id);
+            const bool pause = input.keydown[ECSEngine::Key::Enter];
+
+            const bool enterPressed = pause && !input.lastKeydown[ECSEngine::Key::Enter];
+
+            if(enterPressed){
+                input.keydown.reset();
+                engine->PopScene();
+                engine->AddScene(MakeMenuScene(*engine));
+            }
+
+            
+        }
+        return ECSEngine::kContinue;
+    }
+};
+std::shared_ptr<Scene> MakeEndScene(View& engine, int score) {
+    std::shared_ptr<Scene> myScene = engine.MakeScene();
+    auto& em = myScene->GetEntityManager();
+    ECSEngine::EntityID id = em.CreateEntity("menu"); 
+
+    //EntityID id = entity.GetID();
+
+    ECSEngine::InputComponent inptComp{id};
+    em.AddComponent(id, inptComp);
+    LoadMap(engine, myScene, gResourcePath, "sky.map");
+
+    //title
+    ECSEngine::SpriteID titleSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "winscreen.png", ECSEngine::Rect(ECSEngine::Point2D(0, 0), 427, 75));
+    ECSEngine::SpriteID instructionID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "pressenterformenu.png", ECSEngine::Rect(ECSEngine::Point2D(0, 0), 427, 75));
+    
+   
+
+    ECSEngine::Rect window = engine.GetWindowManager().GetWindowBounds();
+
+    ECSEngine::EntityID idTitle = em.CreateEntity("title"); 
+    ECSEngine::SpriteComponent sprCompMenuTitle{};
+    sprCompMenuTitle.textureID = titleSpriteID;
+    sprCompMenuTitle.bounds = ECSEngine::Rect(ECSEngine::Point2D((window.width- 427.0f)/2, 250.0f), 427, 75);
+    sprCompMenuTitle.worldSpace = false;
+    sprCompMenuTitle.layer = 5;
+    em.AddComponent(idTitle,sprCompMenuTitle );
+
+
+    ECSEngine::EntityID idPressEnter = em.CreateEntity("pressenter"); 
+    ECSEngine::SpriteComponent sprCompMenuPressEnter{};
+    sprCompMenuPressEnter.textureID = instructionID;
+    sprCompMenuPressEnter.bounds = ECSEngine::Rect(ECSEngine::Point2D((window.width- 427.0f)/2, 600.0f), 427, 75);
+    sprCompMenuPressEnter.worldSpace = false;
+    sprCompMenuPressEnter.layer = 5;
+    em.AddComponent(idPressEnter,sprCompMenuPressEnter);
+
+
+    std::string s = std::format("{:03}", score);
+
+    // Setup score component
+    ECSEngine::ScoreComponent scoreComp{};
+    for(int i = 0; i < 10; ++i){
+        float x = 832;
+        float y = (13-i) * 64;
+        scoreComp.digitTextureID[i] = engine.GetSpriteManager().RegisterTexture(gResourcePath+"spritesheet-tiles-default.png",
+                ECSEngine::Rect (ECSEngine::Point2D(x, y), 64, 64));
+    }
+    for(int j = 0; j<3; ++j){
+        scoreComp.digitID[j] = em.CreateEntity(std::string("digit"+std::to_string(j)));
+        //location component
+        ECSEngine::LocationComponent locCompScore{};
+        locCompScore.loc = ECSEngine::Point2D(16+j*64,16);
+        em.AddComponent(scoreComp.digitID[j], locCompScore);
+        //Sprite component
+        ECSEngine::SpriteComponent sprCompScore{};
+
+        sprCompScore.textureID = scoreComp.digitTextureID[s[j] - '0'];
+        sprCompScore.bounds = ECSEngine::Rect(ECSEngine::Point2D(16+j*64,16), 64, 64);
+        sprCompScore.worldSpace = false;
+        sprCompScore.layer = 5;
+        em.AddComponent(scoreComp.digitID[j], sprCompScore);
+    }
+    
+    auto& sm = myScene->GetSystemManager();
+    auto& wm = myScene->GetWindowManager();
+    wm.SetWorldCenter(ECSEngine::Point2D(0.0f, 384.0f));
+    sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<EndSystem>());
+    return myScene;
+
+}
 int main(int argc, char* argv[]) {
     if (argc >= 3 && argv[1] == std::string("-path")) {
         gResourcePath = argv[2];
