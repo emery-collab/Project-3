@@ -332,6 +332,8 @@ class PauseKeySystem : public ECSEngine::System<COMPONENTS>{
         return ECSEngine::kContinue;
     }
 };
+
+
 std::shared_ptr<Scene> MakeGameScene(View& engine) {
     std::shared_ptr<Scene> myScene = engine.MakeScene();
 
@@ -340,6 +342,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
 
     shaderManager.RegisterShader(gResourcePath + "grayscale.frag", "grayscale");
     shaderManager.RegisterShader(gResourcePath + "gold_tint.frag", "gold_tint");
+    shaderManager.RegisterShader(gResourcePath + "white.frag", "white");
 
     auto& em = myScene->GetEntityManager();
     //load world map
@@ -585,7 +588,117 @@ std::shared_ptr<Scene> MakeMenuScene(View& engine) {
     return myScene;
 
 }
+class EndSystem : public ECSEngine::System<COMPONENTS>{
+    public:
+        const std::string& GetName() const override {
+            static std::string name("PauseKeySystem");
+            return name;
+        }
 
+    ECSEngine::tSystemReturn Run([[maybe_unused]] View* engine, Scene* scene) override {
+            auto& em = scene->GetEntityManager();
+
+        for (const ECSEngine::Entity& entity : em) {
+            ECSEngine::EntityID id = entity.GetID();
+
+            if (!em.validEntity(id)) {
+                continue;
+            }
+
+            if (!em.template HasComponent<ECSEngine::InputComponent>(id)) {
+                continue;
+            }
+
+            auto& input = em.template GetComponent<ECSEngine::InputComponent>(id);
+            const bool pause = input.keydown[ECSEngine::Key::Enter];
+
+            const bool enterPressed = pause && !input.lastKeydown[ECSEngine::Key::Enter];
+
+            if(enterPressed){
+                input.keydown.reset();
+                engine->PopScene();
+                engine->AddScene(MakeMenuScene(*engine));
+            }
+
+            
+        }
+        return ECSEngine::kContinue;
+    }
+};
+std::shared_ptr<Scene> MakeEndScene(View& engine, int score) {
+    std::shared_ptr<Scene> myScene = engine.MakeScene();
+    auto& em = myScene->GetEntityManager();
+    ECSEngine::EntityID id = em.CreateEntity("menu"); 
+
+    //EntityID id = entity.GetID();
+
+    ECSEngine::InputComponent inptComp{id};
+    em.AddComponent(id, inptComp);
+    LoadMap(engine, myScene, gResourcePath, "sky.map");
+
+    //title
+    ECSEngine::SpriteID titleSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "winscreen.png", ECSEngine::Rect(ECSEngine::Point2D(0, 0), 427, 75));
+    ECSEngine::SpriteID instructionID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "pressenterformenu.png", ECSEngine::Rect(ECSEngine::Point2D(0, 0), 427, 75));
+    
+   
+
+    ECSEngine::Rect window = engine.GetWindowManager().GetWindowBounds();
+
+    ECSEngine::EntityID idTitle = em.CreateEntity("title"); 
+    ECSEngine::SpriteComponent sprCompMenuTitle{};
+    sprCompMenuTitle.textureID = titleSpriteID;
+    sprCompMenuTitle.bounds = ECSEngine::Rect(ECSEngine::Point2D((window.width- 427.0f)/2, 250.0f), 427, 75);
+    sprCompMenuTitle.worldSpace = false;
+    sprCompMenuTitle.layer = 5;
+    em.AddComponent(idTitle,sprCompMenuTitle );
+
+
+    ECSEngine::EntityID idPressEnter = em.CreateEntity("pressenter"); 
+    ECSEngine::SpriteComponent sprCompMenuPressEnter{};
+    sprCompMenuPressEnter.textureID = instructionID;
+    sprCompMenuPressEnter.bounds = ECSEngine::Rect(ECSEngine::Point2D((window.width- 427.0f)/2, 600.0f), 427, 75);
+    sprCompMenuPressEnter.worldSpace = false;
+    sprCompMenuPressEnter.layer = 5;
+    em.AddComponent(idPressEnter,sprCompMenuPressEnter);
+
+
+    std::string s = std::format("{:03}", score);
+
+    // Setup score component
+    ECSEngine::ScoreComponent scoreComp{};
+    for(int i = 0; i < 10; ++i){
+        float x = 832;
+        float y = (13-i) * 64;
+        scoreComp.digitTextureID[i] = engine.GetSpriteManager().RegisterTexture(gResourcePath+"spritesheet-tiles-default.png",
+                ECSEngine::Rect (ECSEngine::Point2D(x, y), 64, 64));
+    }
+    for(int j = 0; j<3; ++j){
+        scoreComp.digitID[j] = em.CreateEntity(std::string("digit"+std::to_string(j)));
+        //location component
+        ECSEngine::LocationComponent locCompScore{};
+        locCompScore.loc = ECSEngine::Point2D(16+j*64,16);
+        em.AddComponent(scoreComp.digitID[j], locCompScore);
+        //Sprite component
+        ECSEngine::SpriteComponent sprCompScore{};
+
+        sprCompScore.textureID = scoreComp.digitTextureID[s[j] - '0'];
+        sprCompScore.bounds = ECSEngine::Rect(ECSEngine::Point2D(16+j*64,16), 64, 64);
+        sprCompScore.worldSpace = false;
+        sprCompScore.layer = 5;
+        em.AddComponent(scoreComp.digitID[j], sprCompScore);
+    }
+    
+    auto& sm = myScene->GetSystemManager();
+    auto& wm = myScene->GetWindowManager();
+    wm.SetWorldCenter(ECSEngine::Point2D(0.0f, 384.0f));
+    sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<EndSystem>());
+    return myScene;
+
+}
 int main(int argc, char* argv[]) {
     if (argc >= 3 && argv[1] == std::string("-path")) {
         gResourcePath = argv[2];

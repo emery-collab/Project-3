@@ -76,7 +76,7 @@ public:
     tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
         auto& em = scene->GetEntityManager();
         constexpr float kEpsilon = 0.001f;
-        struct StarData {Point2D location; SpriteID textureID;};
+        struct StarData {Point2D location; SpriteID textureID; std::string shaderType;};
         std::vector<StarData> pendingSpawns;
         // Resolve every moving, non-static entity against static collision
         // geometry. The previous box is in world coordinates (saved by
@@ -278,8 +278,8 @@ public:
                     const auto& playerLocation = em.template GetComponent<LocationComponent>(id);
                     if(foundStar) {
                         auto& spawn = em.template GetComponent<SpawnComponent>(starID);
-                        Point2D adjustedLocation(playerLocation.loc.x, playerLocation.loc.y +32.0f);
-                        pendingSpawns.push_back({adjustedLocation, spawn.spawnTextureID});
+                        Point2D adjustedLocation(playerLocation.loc.x + 28.0f, playerLocation.loc.y + 76.8f);
+                        pendingSpawns.push_back({adjustedLocation, spawn.spawnTextureID,"land"});
                     }
 
                 }
@@ -391,7 +391,7 @@ public:
                         const auto& starLocation = em.template GetComponent<LocationComponent>(starID);
                         const auto& starSprite = em.template GetComponent<SpriteComponent>(starID);
                         
-                        pendingSpawns.push_back({starLocation.loc, starSprite.textureID});
+                        pendingSpawns.push_back({starLocation.loc, starSprite.textureID,"star"});
                         em.RemoveEntity(starID);
                     }
                 }
@@ -431,7 +431,7 @@ public:
         size_t vectorSize = pendingSpawns.size();
         for(size_t i = 0; i < vectorSize;i++){
             auto& back = pendingSpawns.back();
-            ParticleBurst(em, back.location, back.textureID);
+            ParticleBurst(em, back.location, back.textureID, back.shaderType);
             pendingSpawns.pop_back();
         }
             
