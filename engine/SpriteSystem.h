@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <string>
 #include <vector>
+#include <cstdint>
 
 #include "CameraComponent.h"
 #include "CollisionComponent.h"
@@ -32,6 +33,8 @@ class SpriteSystem : public System<Components...> {
 
         Point2D mInitialCameraCenter;
         bool mHasInitialCameraCenter = false;
+        // time for sun shader
+        float mElapsedTime = 0.0f;
 
 public:
     const std::string& GetName() const override {
@@ -59,6 +62,8 @@ public:
         }
 
         float dt = engine->GetDeltaTime();
+        //update time for sun shader
+        mElapsedTime += dt;
 
         // Collect sprites in rendering order.
         struct RenderItem {
@@ -201,15 +206,21 @@ public:
 
             sf::VertexArray& vertices = batches.back().vertices;
 
+            // This code specifically is for alpha, for our complex parallax + shader background.
+            // I need the sun to be visible behind the cloud layer, so I have added opacity to layers.
+            std::uint8_t alpha = static_cast<std::uint8_t>(std::clamp(spr.opacity, 0.0f, 1.0f) * 255.0f);
+            // white + alpha
+            sf::Color vertexColor(255, 255, 255, alpha);
+
             // First triangle.
-            vertices.append(sf::Vertex(sf::Vector2f(left, top), sf::Color::White, sf::Vector2f(texLeft, texTop)));
-            vertices.append(sf::Vertex(sf::Vector2f(right, top), sf::Color::White, sf::Vector2f(texRight, texTop)));
-            vertices.append(sf::Vertex(sf::Vector2f(right, bottom), sf::Color::White, sf::Vector2f(texRight, texBottom)));
+            vertices.append(sf::Vertex(sf::Vector2f(left, top), vertexColor, sf::Vector2f(texLeft, texTop)));
+            vertices.append(sf::Vertex(sf::Vector2f(right, top), vertexColor, sf::Vector2f(texRight, texTop)));
+            vertices.append(sf::Vertex(sf::Vector2f(right, bottom), vertexColor, sf::Vector2f(texRight, texBottom)));
 
             // Second triangle.
-            vertices.append(sf::Vertex(sf::Vector2f(left, top),sf::Color::White,sf::Vector2f(texLeft, texTop)));
-            vertices.append(sf::Vertex(sf::Vector2f(right, bottom), sf::Color::White, sf::Vector2f(texRight, texBottom)));
-            vertices.append(sf::Vertex(sf::Vector2f(left, bottom), sf::Color::White, sf::Vector2f(texLeft, texBottom)));
+            vertices.append(sf::Vertex(sf::Vector2f(left, top), vertexColor, sf::Vector2f(texLeft, texTop)));
+            vertices.append(sf::Vertex(sf::Vector2f(right, bottom), vertexColor, sf::Vector2f(texRight, texBottom)));
+            vertices.append(sf::Vertex(sf::Vector2f(left, bottom), vertexColor, sf::Vector2f(texLeft, texBottom)));
         }
 
         // Draw each compatible batch.
@@ -219,7 +230,16 @@ public:
             states.texture = &spriteManager.GetTexture();
 
             if (!batch.shaderName.empty()) {
-                states.shader = scene->GetShaderManager().GetShader(batch.shaderName);
+                sf::Shader* shader = scene->GetShaderManager().GetShader(batch.shaderName);
+
+                // sun shader
+                if (shader != nullptr) {
+                    if (batch.shaderName == "sun_pulse") {
+                        shader->setUniform("time", mElapsedTime);
+                    }
+
+                    states.shader = shader;
+                }
             }
 
             window->draw(batch.vertices, states);

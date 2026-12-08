@@ -34,6 +34,8 @@ public:
     // 1.0 = normal camera movement
     // 0.0 = stationary relative to screen
     float parallaxFactor = 1.0f;
+    // Sprite opacity: 1.0 = fully opaque, 0.0 = invisible.
+    float opacity = 1.0f;
 
     // Empty means no shader.
     std::string shaderName;
