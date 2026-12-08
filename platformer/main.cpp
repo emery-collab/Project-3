@@ -256,9 +256,41 @@ std::shared_ptr<Scene> MakePauseScene(View& engine) {
 
     ECSEngine::InputComponent inptComp{id};
     em.AddComponent(id, inptComp);
-    
 
+    LoadMap(engine, myScene, gResourcePath, "sky.map");
+
+        //title
+    ECSEngine::SpriteID titleSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "title.png", ECSEngine::Rect(ECSEngine::Point2D(0, 0), 661, 75));
+
+    //press enter
+    ECSEngine::SpriteID instructionID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "esc.png", ECSEngine::Rect(ECSEngine::Point2D(0, 0), 427, 75));
+
+    ECSEngine::Rect window = engine.GetWindowManager().GetWindowBounds();
+
+    ECSEngine::EntityID idTitle = em.CreateEntity("title"); 
+    ECSEngine::SpriteComponent sprCompMenuTitle{};
+    sprCompMenuTitle.textureID = titleSpriteID;
+    sprCompMenuTitle.bounds = ECSEngine::Rect(ECSEngine::Point2D((window.width- 661.0f)/2, 250.0f), 661, 75);
+    sprCompMenuTitle.worldSpace = false;
+    sprCompMenuTitle.layer = 5;
+    em.AddComponent(idTitle,sprCompMenuTitle );
+
+
+    ECSEngine::EntityID idPressEnter = em.CreateEntity("pressenter"); 
+    ECSEngine::SpriteComponent sprCompMenuPressEnter{};
+    sprCompMenuPressEnter.textureID = instructionID;
+    sprCompMenuPressEnter.bounds = ECSEngine::Rect(ECSEngine::Point2D((window.width- 427.0f)/2, 600.0f), 427, 75);
+    sprCompMenuPressEnter.worldSpace = false;
+    sprCompMenuPressEnter.layer = 5;
+    em.AddComponent(idPressEnter,sprCompMenuPressEnter);
+    
     auto& sm = myScene->GetSystemManager();
+    auto& wm = myScene->GetWindowManager();
+    wm.SetWorldCenter(ECSEngine::Point2D(0.0f, 384.0f));
+    sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<PauseSystem>());
     return myScene;
 
@@ -515,9 +547,40 @@ std::shared_ptr<Scene> MakeMenuScene(View& engine) {
 
     ECSEngine::InputComponent inptComp{id};
     em.AddComponent(id, inptComp);
-    
+    LoadMap(engine, myScene, gResourcePath, "sky.map");
 
+    //title
+    ECSEngine::SpriteID titleSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "title.png", ECSEngine::Rect(ECSEngine::Point2D(0, 0), 661, 75));
+    ECSEngine::SpriteID instructionID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "pressenter.png", ECSEngine::Rect(ECSEngine::Point2D(0, 0), 427, 75));
+    
+   
+
+    ECSEngine::Rect window = engine.GetWindowManager().GetWindowBounds();
+
+    ECSEngine::EntityID idTitle = em.CreateEntity("title"); 
+    ECSEngine::SpriteComponent sprCompMenuTitle{};
+    sprCompMenuTitle.textureID = titleSpriteID;
+    sprCompMenuTitle.bounds = ECSEngine::Rect(ECSEngine::Point2D((window.width- 661.0f)/2, 250.0f), 661, 75);
+    sprCompMenuTitle.worldSpace = false;
+    sprCompMenuTitle.layer = 5;
+    em.AddComponent(idTitle,sprCompMenuTitle );
+
+
+    ECSEngine::EntityID idPressEnter = em.CreateEntity("pressenter"); 
+    ECSEngine::SpriteComponent sprCompMenuPressEnter{};
+    sprCompMenuPressEnter.textureID = instructionID;
+    sprCompMenuPressEnter.bounds = ECSEngine::Rect(ECSEngine::Point2D((window.width- 427.0f)/2, 600.0f), 427, 75);
+    sprCompMenuPressEnter.worldSpace = false;
+    sprCompMenuPressEnter.layer = 5;
+    em.AddComponent(idPressEnter,sprCompMenuPressEnter);
+    
     auto& sm = myScene->GetSystemManager();
+    auto& wm = myScene->GetWindowManager();
+    wm.SetWorldCenter(ECSEngine::Point2D(0.0f, 384.0f));
+    sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<MenuSystem>());
     return myScene;
 
@@ -543,7 +606,7 @@ int main(int argc, char* argv[]) {
     engine.GetSoundManager().RegisterSound(gResourcePath + "sfx_jump-high.ogg", "highJump");
     engine.GetSoundManager().RegisterSound(gResourcePath + "sfx_jump.ogg", "jump");
     //engine.AddScene(MakeGameScene(engine));
-    engine.AddScene(MakeGameScene(engine));
+    engine.AddScene(MakeMenuScene(engine));
     engine.Run();
     return 0;
 
