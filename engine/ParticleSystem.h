@@ -80,7 +80,8 @@ void ParticleBurst(EntityManager<Components...>& em, Point2D spot, SpriteID spr,
         EntityID parID = em.CreateEntity("particle");
 
         
-        static std::uniform_real_distribution<float> angleDistribution(0.0f, 2.0f * 3.14159265f);
+        //static std::uniform_real_distribution<float> angleDistribution(0.0f, 1.0f * 3.14159265f);
+        static std::uniform_real_distribution<float> angleDistribution(-1.0f * 3.14159265f, 0);
 
         static std::uniform_real_distribution<float> burstDistributionSize(16.0f, 48.0f);   
         float sizeForPartcle = burstDistributionSize(generator); 
@@ -88,7 +89,7 @@ void ParticleBurst(EntityManager<Components...>& em, Point2D spot, SpriteID spr,
         static std::uniform_real_distribution<float> burstDistributionSpeed(100.0f, 200.0f);   
         float speedForPartcle = burstDistributionSpeed(generator);  
 
-        static std::uniform_real_distribution<float> burstDistributionLifetime(1.0f, 2.0f);   
+        static std::uniform_real_distribution<float> burstDistributionLifetime(1.5f, 2.5f);   
         float lifeForPartcle = burstDistributionLifetime(generator);  
 
         // Location component.
