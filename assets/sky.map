@@ -6,11 +6,14 @@ b spritesheet-backgrounds-default.png 256 0 256 256
 X spritesheet-backgrounds-default.png 0 0 256 256
 Y spritesheet-backgrounds-default.png 768 512 256 256
 C spritesheet-backgrounds-default.png 768 768 256 256
+P spritesheet-backgrounds-default.png 512 256 256 256
+Z spritesheet-backgrounds-default.png 0 0 256 256
+L spritesheet-backgrounds-default.png 256 768 256 256
 map origin -1024 -512 tile 256 256 size 55 7
 CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
 XXXXXXXXXXXYXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
-qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq
-rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
-fffffffffffffffffffffffffffffffffffffffffffffffffffffff
+qqqqqqqqqqqqqZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
+rrrrrrrrrrrrrrrrPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+ffffffffffffffffffLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL
 bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb

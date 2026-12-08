@@ -152,13 +152,19 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
             // Assign background parallax layers.
             if (file == "sky.map") {
                 if (ch == 'X') {
-                    // Solid gold background.
+                    // empty background, alpha 0 so it can be a placeholder offset next to the sun
                     sprComp.layer = 0;
                     sprComp.parallaxFactor = 0.05f;
                     sprComp.opacity = 0.0f;
                 }
+                else if (ch == 'Z') {
+                    // empty background, alpha 0 so it can be a placeholder overlay
+                    sprComp.layer = 0;
+                    sprComp.parallaxFactor = 0.2f;
+                    sprComp.opacity = 0.0f;
+                }
                 else if (ch == 'Y') {
-                    // Sun: above gold, behind clouds.
+                    // Sun: third layer, behind clouds.
                     sprComp.layer = 1;
                     sprComp.parallaxFactor = 0.05f;
                     sprComp.shaderName = "sun_pulse";
@@ -170,15 +176,23 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
                     sprComp.opacity = 0.8f;
                 }
                 else if (ch == 'C') {
-                    // Opaque cloud overlay.
+                    // Opaque cloud overlay in front of the sun
                     sprComp.layer = 3;
                     sprComp.parallaxFactor = 0.2f;
-                    sprComp.opacity = 1.0f;
+                }
+                    else if (ch == 'P') {
+                    // pink overlay for new zone
+                    sprComp.layer = 3;
+                    sprComp.parallaxFactor = 0.5f;
                 }
                 else if (ch == 'r') {
                     // Middle-distance hills.
                     sprComp.layer = 3;
                     sprComp.parallaxFactor = 0.5f;
+                }
+                else if (ch == 'L') {
+                    sprComp.layer = 5;
+                    sprComp.parallaxFactor = 0.8f;
                 }
                 else if (ch == 'f') {
                     // Foreground landscape.
