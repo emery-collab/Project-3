@@ -1,4 +1,5 @@
 #include "WindowManager.h"
+#include <cmath>
 
 namespace ECSEngine {
 
@@ -106,7 +107,17 @@ Point2D WindowManager::GetWorldCenter() const { return mWorldCenter; }
 float WindowManager::GetWorldScale() const { return mWorldUnitsPerPixel; }
 
 void WindowManager::SetWorldCenter(const Point2D& worldCenter) {
-    mWorldCenter = worldCenter;
+
+    // Snap the camera to whole screen-pixel increments.
+    float pixelSize = mWorldUnitsPerPixel;
+
+    if (pixelSize > 0.0f) {
+        mWorldCenter.x = std::round(worldCenter.x / pixelSize) * pixelSize;
+        mWorldCenter.y = std::round(worldCenter.y / pixelSize) * pixelSize;
+    }
+    else {
+        mWorldCenter = worldCenter;
+    }
 }
 
 void WindowManager::SetWorldScale(float worldUnitsPerPixel) {
