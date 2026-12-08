@@ -24,8 +24,9 @@
 #include "ParticleComponent.h"
 #include "ParticleSystem.h"
 #include "FlockComponent.h"
+#include "FlockSystem.h"
 #include "Keyboard.h"
-
+#include <random>
 std::string gResourcePath = "assets/";
 #define COMPONENTS                                                                             \
     ECSEngine::LocationComponent, ECSEngine::MovementComponent, ECSEngine::CollisionComponent, \
@@ -488,7 +489,8 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
 
     //bee Sprite component
     // Open eye wing up sprite
-    ECSEngine::EntityID beeID = em.CreateEntity("bee");
+
+    
     ECSEngine::SpriteID beeOneSpriteID = engine.GetSpriteManager().RegisterTexture(
         gResourcePath + "spritesheet-enemies-default.png",
         ECSEngine::Rect(ECSEngine::Point2D(192, 320), 64, 64));
@@ -502,39 +504,87 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
         gResourcePath + "spritesheet-enemies-default.png",
         ECSEngine::Rect(ECSEngine::Point2D(448, 128), 64, 64));
 
+    ECSEngine::SpriteID beeRightOneSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "spritesheet-enemies-flipped.png",
+        ECSEngine::Rect(ECSEngine::Point2D(256, 320), 64, 64));
+    // closed eye sprite
+    ECSEngine::SpriteID beeRightTwoSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "spritesheet-enemies-flipped.png",
+        ECSEngine::Rect(ECSEngine::Point2D(0, 64), 64, 64));
 
-    ECSEngine::SpriteComponent beeSprComp{};
-    float beeSize = 0.5f;
-    beeSprComp.bounds = ECSEngine::Rect(ECSEngine::Point2D(0.0f, 0.0f), 64*beeSize, 64*beeSize);
-    beeSprComp.worldSpace = true;
-    beeSprComp.layer = 3;
-    //animation settings
-    //Jump/Fall/Idle settings
-    std::vector<ECSEngine::SpriteID> beeFrames;
-    beeFrames.push_back(beeOneSpriteID);
-    beeFrames.push_back(beeTwoSpriteID);
-    beeFrames.push_back(beeThreeSpriteID);
-    beeFrames.push_back(beeTwoSpriteID);
-    beeFrames.push_back(beeOneSpriteID);
-    //Walking animation.
-    beeSprComp.animationFrames = beeFrames;
-    beeSprComp.currentAnimationFrame = 0;
-    beeSprComp.animationFrameDuration = 0.3f;
-    beeSprComp.animationTimer = 0.0f;
-    beeSprComp.animated = true;
-    em.AddComponent(beeID, beeSprComp);
+    // open eye wing down
+    ECSEngine::SpriteID beeRightThreeSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "spritesheet-enemies-flipped.png",
+        ECSEngine::Rect(ECSEngine::Point2D(0, 128), 64, 64));
 
-    ECSEngine::LocationComponent beeLocComp{};
-    beeLocComp.loc = ECSEngine::Point2D(16+464,600);
-    em.AddComponent(beeID, beeLocComp);
+    std::vector<ECSEngine::SpriteID> beeFramesLeft;
+    beeFramesLeft.push_back(beeOneSpriteID);
+    beeFramesLeft.push_back(beeTwoSpriteID);
+    beeFramesLeft.push_back(beeThreeSpriteID);
+    beeFramesLeft.push_back(beeTwoSpriteID);
 
-    ECSEngine::MovementComponent beeMoveComp{};
-    beeMoveComp.velocity = ECSEngine::Point2D(32,0);
-    em.AddComponent(beeID, beeMoveComp);
+    std::vector<ECSEngine::SpriteID> beeFramesRight;
+    beeFramesRight.push_back(beeRightOneSpriteID);
+    beeFramesRight.push_back(beeRightTwoSpriteID);
+    beeFramesRight.push_back(beeRightThreeSpriteID);
+    beeFramesRight.push_back(beeRightTwoSpriteID);
+    int numberOfBees = 16;
+    static std::mt19937 generator(std::random_device{}());
+    //ECSEngine::Rect windowInWorld = engine.GetWindowManager().WindowToWorld(window);
+    float viewWidth  = window.width  * camComp.worldUnitsPerPixel;    
+    float viewHeight  = window.height  * camComp.worldUnitsPerPixel;     
+        
+    static std::uniform_real_distribution<float> beelocationX(0.1* viewWidth + spawn.x, spawn.x +  0.9 * viewWidth);
+    static std::uniform_real_distribution<float> beelocationY(0.1*viewHeight, spawn.y+ 0.5 * viewHeight);
+    static std::uniform_real_distribution<float> velocity(-40, 40);
+    static std::uniform_real_distribution<float> beeAngle(0, 6.28);
+    static std::uniform_int_distribution<int> beeLayer(0, 1);
+    for(int i = 0; i < numberOfBees; i++){
+        ECSEngine::EntityID beeID = em.CreateEntity("bee");
+        ECSEngine::SpriteComponent beeSprComp{};
 
-    ECSEngine::FlockComponent beeFlockComp{};
-    beeFlockComp.speed = 3.0f;
-    em.AddComponent(beeID, beeFlockComp);
+        float beeSize = 0.5f;
+        beeSprComp.bounds = ECSEngine::Rect(ECSEngine::Point2D(0.0f, 0.0f), 64*beeSize, 64*beeSize);
+        beeSprComp.worldSpace = true;
+        int layerNumber = beeLayer(generator);
+        if(layerNumber == 0)beeSprComp.layer = 2;
+        if(layerNumber == 1)beeSprComp.layer = 4;
+        
+        //animation settings
+
+        //flying
+        beeSprComp.animationFrames = beeFramesLeft;
+        beeSprComp.currentAnimationFrame = 0;
+        beeSprComp.animationFrameDuration = 0.3f;
+        beeSprComp.animationTimer = 0.0f;
+        beeSprComp.animated = true;
+        em.AddComponent(beeID, beeSprComp);
+
+
+        ECSEngine::LocationComponent beeLocComp{};
+        float beeX = beelocationX(generator);
+        float beeY = beelocationY(generator);   
+        
+
+        beeLocComp.loc = ECSEngine::Point2D(beeX,beeY);
+        em.AddComponent(beeID, beeLocComp);
+
+        ECSEngine::MovementComponent beeMoveComp{};
+        float beeV = velocity(generator); 
+        beeMoveComp.velocity = ECSEngine::Point2D(beeV,beeV/2);
+        em.AddComponent(beeID, beeMoveComp);
+
+        ECSEngine::FlockComponent beeFlockComp{};
+        float beeA = beeAngle(generator); 
+        beeFlockComp.wanderAngle = beeA;
+        beeFlockComp.speed = 60.0f;
+        beeFlockComp.beeFramesRight = beeFramesRight;
+        beeFlockComp.beeFramesLeft = beeFramesLeft;
+        em.AddComponent(beeID, beeFlockComp);
+
+
+    }
+
     // Add all systems
     //std::shared_ptr<Scene> myScene = engine.MakeScene();
 
@@ -542,10 +592,12 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     sm.AddSystem(std::make_unique<ECSEngine::CollisionLateSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::GravitySystem<COMPONENTS>>());
+
     sm.AddSystem(std::make_unique<ECSEngine::MovementSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CollisionSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::ScoreSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::FlockSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<PauseKeySystem>());

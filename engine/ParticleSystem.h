@@ -99,7 +99,7 @@ void ParticleBurst(EntityManager<Components...>& em, Point2D spot, SpriteID spr,
         // Sprite component.
         SpriteComponent sprite{};
         sprite.textureID = data.textureID;
-        sprite.bounds = Rect(Point2D(0.0f, 00.0f), sizeForPartcle, sizeForPartcle);
+        sprite.bounds = Rect(Point2D(0.0f, 0.0f), sizeForPartcle, sizeForPartcle);
         sprite.worldSpace = true;
         sprite.layer = 4; // Render particles above background and world.
         if(shaderType == "land") sprite.shaderName = "white";
