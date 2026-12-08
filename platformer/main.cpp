@@ -127,6 +127,16 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
             float x = static_cast<float>(mp.Toplx) + static_cast<float>(col) * mp.tileW;
             float y = static_cast<float>(mp.Toply) + static_cast<float>(row) * mp.tileH;
 
+            // fix the sun layer offset
+            // Move the sun down one tile to align it with the cloud row.
+            if (file == "sky.map" && (ch == 'X' || ch == 'Y')) {
+                y += static_cast<float>(mp.tileH);
+            }
+            // Align the opaque cloud overlay with the original cloud row.
+            if (file == "sky.map" && ch == 'C') {
+                y += static_cast<float>(mp.tileH) * 2.0f;
+            }
+
             // Create entity
             ECSEngine::EntityID id = em.CreateEntity(std::string(1, ch));
 
@@ -143,30 +153,63 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
 
             // Assign background parallax layers.
             if (file == "sky.map") {
-                if (ch == 'q') {
-                    // Distant clouds
+                if (ch == 'X') {
+                    // empty background, alpha 0 so it can be a placeholder offset next to the sun
+                    sprComp.layer = 0;
+                    sprComp.parallaxFactor = 0.05f;
+                    sprComp.opacity = 0.0f;
+                }
+                else if (ch == 'Z') {
+                    // empty background, alpha 0 so it can be a placeholder overlay
                     sprComp.layer = 0;
                     sprComp.parallaxFactor = 0.2f;
+                    sprComp.opacity = 0.0f;
                 }
-                else if (ch == 'r') {
-                    // Middle-distance hills
+                else if (ch == 'Y') {
+                    // Sun: third layer, behind clouds.
                     sprComp.layer = 1;
+                    sprComp.parallaxFactor = 0.05f;
+                    sprComp.shaderName = "sun_pulse";
+                }
+                else if (ch == 'q') {
+                    // Distant clouds: in front of the sun.
+                    sprComp.layer = 2;
+                    sprComp.parallaxFactor = 0.2f;
+                    sprComp.opacity = 0.8f;
+                }
+                else if (ch == 'C') {
+                    // Opaque cloud overlay in front of the sun
+                    sprComp.layer = 3;
+                    sprComp.parallaxFactor = 0.2f;
+                }
+                    else if (ch == 'P') {
+                    // pink overlay for new zone
+                    sprComp.layer = 3;
                     sprComp.parallaxFactor = 0.5f;
                 }
+                else if (ch == 'r') {
+                    // Middle-distance hills.
+                    sprComp.layer = 3;
+                    sprComp.parallaxFactor = 0.5f;
+                }
+                else if (ch == 'L') {
+                    sprComp.layer = 4;
+                    sprComp.parallaxFactor = 0.8f;
+                }
                 else if (ch == 'f') {
-                    // Foreground landscape
-                    sprComp.layer = 2;
+                    // Foreground landscape.
+                    sprComp.layer = 4;
                     sprComp.parallaxFactor = 0.8f;
                 }
                 else if (ch == 'b') {
-                    // Background fill
+                    // Background fill.
                     sprComp.layer = 0;
                     sprComp.parallaxFactor = 0.2f;
                 }
             }
             else {
                 // Main gameplay world.
-                sprComp.layer = 3;
+                sprComp.layer = 5;
                 sprComp.parallaxFactor = 1.0f;
             }
 
@@ -345,6 +388,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     shaderManager.RegisterShader(gResourcePath + "grayscale.frag", "grayscale");
     shaderManager.RegisterShader(gResourcePath + "gold_tint.frag", "gold_tint");
     shaderManager.RegisterShader(gResourcePath + "white.frag", "white");
+    shaderManager.RegisterShader(gResourcePath + "sun_pulse.frag", "sun_pulse");
 
     auto& em = myScene->GetEntityManager();
     //load world map
@@ -538,7 +582,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     static std::uniform_real_distribution<float> beelocationY(0.1*viewHeight, spawn.y+ 0.5 * viewHeight);
     static std::uniform_real_distribution<float> velocity(-40, 40);
     static std::uniform_real_distribution<float> beeAngle(0, 6.28);
-    static std::uniform_int_distribution<int> beeLayer(0, 1);
+    static std::uniform_int_distribution<int> beeLayer(0, 2);
     for(int i = 0; i < numberOfBees; i++){
         ECSEngine::EntityID beeID = em.CreateEntity("bee");
         ECSEngine::SpriteComponent beeSprComp{};
@@ -547,8 +591,10 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
         beeSprComp.bounds = ECSEngine::Rect(ECSEngine::Point2D(0.0f, 0.0f), 64*beeSize, 64*beeSize);
         beeSprComp.worldSpace = true;
         int layerNumber = beeLayer(generator);
-        if(layerNumber == 0)beeSprComp.layer = 2;
-        if(layerNumber == 1)beeSprComp.layer = 4;
+        //infront
+        if(layerNumber == 0 ||layerNumber == 1 )beeSprComp.layer = 4;
+        //behind
+        if(layerNumber == 2)beeSprComp.layer = 2;
         
         //animation settings
 
