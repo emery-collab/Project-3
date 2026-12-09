@@ -593,6 +593,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore) {
     shaderManager.RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds.frag", "birds");
     //shaderManager.RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds_test.frag", "birds");
 
+     shaderManager.RegisterShader(gResourcePath + "red_pulse.frag", "red_pulse");
     auto& em = myScene->GetEntityManager();
 
     //load world map
@@ -745,8 +746,6 @@ std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore) {
 
     //bee Sprite component
     // Open eye wing up sprite
-
-    
     ECSEngine::SpriteID beeOneSpriteID = engine.GetSpriteManager().RegisterTexture(
         gResourcePath + "spritesheet-enemies-default.png",
         ECSEngine::Rect(ECSEngine::Point2D(192, 320), 64, 64));
@@ -836,12 +835,92 @@ std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore) {
         float beeA = beeAngle(generator); 
         beeFlockComp.wanderAngle = beeA;
         beeFlockComp.speed = 60.0f;
-        beeFlockComp.beeFramesRight = beeFramesRight;
-        beeFlockComp.beeFramesLeft = beeFramesLeft;
+        beeFlockComp.FramesRight = beeFramesRight;
+        beeFlockComp.FramesLeft = beeFramesLeft;
         em.AddComponent(beeID, beeFlockComp);
     }
 
     // Fly
+    ECSEngine::SpriteID flyOneSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "spritesheet-enemies-default.png",
+        ECSEngine::Rect(ECSEngine::Point2D(320, 128), 64, 64));
+    // closed eye sprite
+    ECSEngine::SpriteID flyTwoSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "spritesheet-enemies-default.png",
+        ECSEngine::Rect(ECSEngine::Point2D(320, 192), 64, 64));
+
+    // open eye wing down
+    ECSEngine::SpriteID flyThreeSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "spritesheet-enemies-default.png",
+        ECSEngine::Rect(ECSEngine::Point2D(320, 256), 64, 64));
+
+    ECSEngine::SpriteID flyRightOneSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "spritesheet-enemies-flipped.png",
+        ECSEngine::Rect(ECSEngine::Point2D(128, 128), 64, 64));
+    // closed eye sprite
+    ECSEngine::SpriteID flyRightTwoSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "spritesheet-enemies-flipped.png",
+        ECSEngine::Rect(ECSEngine::Point2D(128, 192), 64, 64));
+
+    // open eye wing down
+    ECSEngine::SpriteID flyRightThreeSpriteID = engine.GetSpriteManager().RegisterTexture(
+        gResourcePath + "spritesheet-enemies-flipped.png",
+        ECSEngine::Rect(ECSEngine::Point2D(128, 256), 64, 64));
+
+    std::vector<ECSEngine::SpriteID> flyFramesLeft;
+    flyFramesLeft.push_back(flyOneSpriteID);
+    flyFramesLeft.push_back(flyTwoSpriteID);
+    flyFramesLeft.push_back(flyThreeSpriteID);
+    flyFramesLeft.push_back(flyTwoSpriteID);
+
+    std::vector<ECSEngine::SpriteID> flyFramesRight;
+    flyFramesRight.push_back(flyRightOneSpriteID);
+    flyFramesRight.push_back(flyRightTwoSpriteID);
+    flyFramesRight.push_back(flyRightThreeSpriteID);
+    flyFramesRight.push_back(flyRightTwoSpriteID);
+
+    ECSEngine::EntityID flyID = em.CreateEntity("fly");
+    ECSEngine::SpriteComponent flySprComp{};
+
+    float flySize = 2.0f;
+    flySprComp.bounds = ECSEngine::Rect(ECSEngine::Point2D(0.0f, 0.0f), 64*flySize, 64*flySize);
+    flySprComp.worldSpace = true;
+    //infront
+    flySprComp.layer = 5;
+    //animation settings
+    //flying
+    flySprComp.animationFrames = flyFramesLeft;
+    flySprComp.currentAnimationFrame = 0;
+    flySprComp.animationFrameDuration = 0.3f;
+    flySprComp.animationTimer = 0.0f;
+    flySprComp.animated = true;
+    //flySprComp.shaderName = "red_pulse";
+    em.AddComponent(flyID, flySprComp);
+    
+    ECSEngine::LocationComponent flyLocComp{};
+
+    flyLocComp.loc = ECSEngine::Point2D(float(0.1* viewWidth) ,float(0.2* viewWidth) );
+    em.AddComponent(flyID, flyLocComp);
+
+    ECSEngine::MovementComponent flyMoveComp{};
+    flyMoveComp.velocity = ECSEngine::Point2D(12,12);
+    em.AddComponent(flyID, flyMoveComp);
+
+    ECSEngine::FlockComponent flyFlockComp{};
+    flyFlockComp.wanderAngle = 0;
+    flyFlockComp.speed = 60.0f;
+    flyFlockComp.FramesRight = flyFramesRight;
+    flyFlockComp.FramesLeft = flyFramesLeft;
+    flyFlockComp.flyHome = ECSEngine::Point2D(float(0.1* viewWidth) ,float(0.2* viewWidth) );
+    em.AddComponent(flyID, flyFlockComp);
+
+    ECSEngine::CollisionComponent flyCollComp{};
+    flyCollComp.collisionBox = ECSEngine::Rect(ECSEngine::Point2D(4,4), 120,120);
+    flyCollComp.previousCollisionBox = ECSEngine::Rect(ECSEngine::Point2D(4,4), 120,120);
+    flyCollComp.doesDamage = true;
+    flyCollComp.staticEntity = true;
+    em.AddComponent(flyID, flyCollComp);
+
 
     // FLAG
     ECSEngine::SpriteID flagOneSpriteID = engine.GetSpriteManager().RegisterTexture(

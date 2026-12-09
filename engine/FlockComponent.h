@@ -8,9 +8,10 @@ namespace ECSEngine {
 
 struct FlockComponent {
     float speed = 0.0f;
-    std::vector<SpriteID> beeFramesRight;
-    std::vector<SpriteID> beeFramesLeft;
+    std::vector<SpriteID> FramesRight;
+    std::vector<SpriteID> FramesLeft;
     float wanderAngle;
+    Point2D flyHome;
 };
 
 }  
