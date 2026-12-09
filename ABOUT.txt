@@ -246,28 +246,43 @@ Spawn, Score, and Goal
 CONTRIBUTIONS
 ============================================================
 
-Emery Theroux: - Sprite Manager and sprite data: Implemented and refined
-SpriteManager, SpriteComponent, and related sprite
-registration/animation usage. - Sprite System: Extensive implementation
-and refinement of layered rendering, SFML vertex-array construction,
+Emery Theroux: 
+- Sprite Manager and sprite data: 
+Implemented and refined SpriteManager, SpriteComponent, and related sprite
+registration/animation usage. 
+
+- Sprite System: 
+Extensive implementation and refinement of layered rendering, SFML vertex-array construction,
 batching by layer and shader, world/screen coordinate handling, opacity,
-animation, and horizontal parallax. - Parallax world/background design:
+animation, and horizontal parallax. 
+
+- Parallax world/background design: 
 Built and iterated on sky.map, including long scrolling zones,
 overlapping background layers, differing parallax speeds, and alignment
-of the sun, clouds, hills, foreground scenery, and birds. - Shaders:
+of the sun, clouds, hills, foreground scenery, and birds. 
+
+- Shaders: 
 Created and integrated grayscale.frag, gold_tint.frag, sun_pulse.frag,
 birds.frag, and birds.vert. Implemented the per-bird phase data and
 subdivided bird geometry needed for shader-driven movement, plus sun
-pulsing and bird darkening near the sun. - Camera/rendering refinement:
+pulsing and bird darkening near the sun. 
+
+- Camera/rendering refinement: 
 Fixed visible screen tearing during horizontal motion by refining
 parallax positioning and pixel-grid alignment. Worked on the interaction
-between camera movement, screen shake, and background rendering. - Flock
-and animated scenery integration: Added and tuned bird rendering
-behaviour and the associated shader functionality. - Level design:
+between camera movement, screen shake, and background rendering. 
+
+- Bird Parallax Flock and animated scenery integration: 
+Added and tuned bird rendering behaviour and the associated shader functionality. 
+
+- Level design: 
 Created and revised the world map layouts and integrated their terrain,
-platforms, hazards, and goal placement. - Artwork: Drew the custom sun,
-background elements, and bird assets. - Integration/debugging: Fixed
-rendering, shader, map-alignment, and other issues found while combining
+platforms, hazards, and goal placement. 
+
+- Artwork: 
+Drew the custom sun, background elements, and bird assets. 
+- Integration/debugging: 
+Fixed rendering, shader, map-alignment, and other issues found while combining
 the systems.
 
 Sean Piatt: - [Teammate to complete: provide a more specific list of the
