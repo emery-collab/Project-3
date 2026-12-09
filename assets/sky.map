@@ -9,7 +9,10 @@ C spritesheet-backgrounds-default.png 768 768 256 256
 P spritesheet-backgrounds-default.png 512 256 256 256
 Z spritesheet-backgrounds-default.png 0 0 256 256
 L spritesheet-backgrounds-default.png 256 768 256 256
-map origin -1024 -512 tile 256 256 size 55 7
+T spritesheet-backgrounds-default.png 768 256 256 256
+R spritesheet-backgrounds-default.png 0 0 256 256
+map origin -1024 -768 tile 256 256 size 55 8
+RTRTRRRTRRRTRRRTRRRRRRTRRRRRRTRRRRRRRTRRRRRRTRRRRTRRRRR
 CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
 XXXXXXXXXXXYXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 qqqqqqqqqqqqqZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
