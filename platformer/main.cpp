@@ -39,7 +39,7 @@ using Scene = ECSEngine::SceneView<COMPONENTS>;
 using View = ECSEngine::EngineView<COMPONENTS>;
 std::shared_ptr<Scene> MakePauseScene(View& engine);
 std::shared_ptr<Scene> MakeEndScene(View& engine, int score);
-std::shared_ptr<Scene> MakeGameScene(View& engine);
+std::shared_ptr<Scene> MakeGameScene(View& engine, int level, int startscore);
 std::shared_ptr<Scene> MakeMenuScene(View& engine);
 struct loadedSprites{
     int dictIdent = 0;
@@ -423,7 +423,6 @@ std::shared_ptr<Scene> MakePauseScene(View& engine) {
     sprCompMenuTitle.layer = 5;
     em.AddComponent(idTitle,sprCompMenuTitle );
 
-
     ECSEngine::EntityID idPressEnter = em.CreateEntity("pressenter"); 
     ECSEngine::SpriteComponent sprCompMenuPressEnter{};
     sprCompMenuPressEnter.textureID = instructionID;
@@ -447,6 +446,9 @@ class GoalSystem : public ECSEngine::System<COMPONENTS>{
             static std::string name("GoalKeySystem");
             return name;
         }
+
+        GoalSystem(int level):mLevel(level){}
+
 
     ECSEngine::tSystemReturn Run([[maybe_unused]] View* engine, Scene* scene) override {
             auto& em = scene->GetEntityManager();
@@ -486,13 +488,22 @@ class GoalSystem : public ECSEngine::System<COMPONENTS>{
                playerBounds.topLeft.y < flagBounds.topLeft.y + flagBounds.height &&
                playerBounds.topLeft.y + playerBounds.height > flagBounds.topLeft.y)
                {
-                    engine->PopScene();
-                    engine->AddScene(MakeEndScene(*engine,playerScore));
+                    if(mLevel!= 4){
+                        engine->PopScene();
+                        engine->AddScene(MakeGameScene(*engine,mLevel,playerScore));
+                    }
+                    else{
+                        engine->PopScene();
+                        engine->AddScene(MakeEndScene(*engine,playerScore));
+                    }
+
                }
         }
         }
         return ECSEngine::kContinue;
     }
+    private:
+        int mLevel;
 };
 std::shared_ptr<Scene> MakeEndScene(View& engine, int score) {
     std::shared_ptr<Scene> myScene = engine.MakeScene();
@@ -569,7 +580,7 @@ std::shared_ptr<Scene> MakeEndScene(View& engine, int score) {
 
 }
 
-std::shared_ptr<Scene> MakeGameScene(View& engine) {
+std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore) {
     std::shared_ptr<Scene> myScene = engine.MakeScene();
 
     // Register gameplay shaders.
@@ -584,8 +595,12 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
 
     auto& em = myScene->GetEntityManager();
     //load world map
-    LoadMap(engine, myScene, gResourcePath, "sky.map");
-    LoadMap(engine, myScene,  gResourcePath, "world1.map");
+    if(level == 1){
+        LoadMap(engine, myScene, gResourcePath, "sky.map");
+        LoadMap(engine, myScene,  gResourcePath, "world1.map");
+    }
+    //else if(level)
+
 
     // Place player
     //auto& topSceneEvents = myScene->GetScene();
@@ -682,15 +697,18 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
         scoreComp.digitTextureID[i] = engine.GetSpriteManager().RegisterTexture(gResourcePath+"spritesheet-tiles-default.png",
                 ECSEngine::Rect (ECSEngine::Point2D(x, y), 64, 64));
     }
+    std::string scoreString = std::format("{:03}", startscore);
     for(int j = 0; j<3; ++j){
-        scoreComp.digitID[j] = em.CreateEntity(std::string("digit"+std::to_string(j)));
+        scoreComp.digitID[j] = em.CreateEntity(std::string("digit"+std::to_string(j)))
+        scoreComp.score = startscore;
         //location component
         ECSEngine::LocationComponent locCompScore{};
         locCompScore.loc = ECSEngine::Point2D(16+j*64,16);
         em.AddComponent(scoreComp.digitID[j], locCompScore);
         //Sprite component
         ECSEngine::SpriteComponent sprCompScore{};
-        sprCompScore.textureID = scoreComp.digitTextureID[0];
+        //sprCompScore.score = startscore;
+        sprCompScore.textureID = scoreComp.digitTextureID[scoreString[j]-'0'];
         sprCompScore.bounds = ECSEngine::Rect(ECSEngine::Point2D(16+j*64,16), 64, 64);
         sprCompScore.worldSpace = false;
         sprCompScore.layer = 5;
@@ -821,6 +839,8 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
         em.AddComponent(beeID, beeFlockComp);
     }
 
+    // Fly
+
     // FLAG
     ECSEngine::SpriteID flagOneSpriteID = engine.GetSpriteManager().RegisterTexture(
         gResourcePath + "spritesheet-tiles-default.png",
@@ -845,7 +865,8 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     flagSprComp.currentAnimationFrame = 0;
     flagSprComp.animationFrameDuration = 0.3f;
     flagSprComp.animationTimer = 0.0f;
-    flagSprComp.shaderName = "gold_tint";
+    if(level < 3)flagSprComp.shaderName = "grayscale";
+    else flagSprComp.shaderName = "gold_tint";
     flagSprComp.animated = true;
     em.AddComponent(flagID, flagSprComp);
 
@@ -854,12 +875,10 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     flagLocComp.loc = flagSpawn;
     em.AddComponent(flagID, flagLocComp);
 
-
     auto& sm = myScene->GetSystemManager();
     sm.AddSystem(std::make_unique<ECSEngine::CollisionLateSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::GravitySystem<COMPONENTS>>());
-
     sm.AddSystem(std::make_unique<ECSEngine::MovementSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CollisionSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::ScoreSystem<COMPONENTS>>());
@@ -868,7 +887,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<PauseKeySystem>());
-    sm.AddSystem(std::make_unique<GoalSystem>());
+    sm.AddSystem(std::make_unique<GoalSystem>(level+1));
     sm.AddSystem(std::make_unique<ECSEngine::ParticleSystem<COMPONENTS>>());
     return myScene;
 }
@@ -902,7 +921,7 @@ class MenuSystem : public ECSEngine::System<COMPONENTS>{
 
             if(enterPressed){
                 engine->PopScene();
-                engine->AddScene(MakeGameScene(*engine));
+                engine->AddScene(MakeGameScene(*engine,1,0));
             }
 
             
