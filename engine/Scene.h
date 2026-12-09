@@ -9,6 +9,9 @@ namespace ECSEngine {
     };
 
     template <typename... Components>
+    // A scene owns its EntityManager, SystemManager and ShaderManager; they live exactly as long as
+    // the scene. The scene itself lives while it is on the engine's stack or held by a shared_ptr.
+    // The Get...Manager() references are valid for the scene's lifetime.
     class SceneView {
     public:
         virtual EntityManager<Components...> &GetEntityManager() = 0;

@@ -294,13 +294,37 @@ Drew the custom sun, background elements, and bird assets.
 Fixed rendering, shader, map-alignment, and other issues found while combining
 the systems.
 
-Sean Piatt: - [Teammate to complete: provide a more specific list of the
-systems, engine components, or gameplay features implemented.] - Current
-general description to verify and expand: worked on the ShaderManager
-and its integration with per-scene shader resources, as well as
-menu/pause functionality and scene/level transition work. Please replace
-this description with the exact files and responsibilities from the
-final git review.
+Sean Piatt:
+  - Port: Moved our Project 2 engine and game into Project 3.
+  - Scenes (fully developed by Sean): Scene.h, the scene stack and scene
+    API in ECSEngine (MakeScene, AddScene, PopScene, changes applied
+    between frames), System::Run(engine, scene), and one SystemManager
+    per scene.
+  - ShaderManager: Per-scene shaders registered and looked up by name.
+  - Menu, pause, and end scenes (fully developed by Sean): Title and
+    instruction pictures, Esc pause/resume, Enter to start, final score
+    and time on the end screen, Enter back to the menu.
+  - Particles (fully developed by Sean): ParticleSystem and
+    ParticleComponent for the star pickup burst, landing dust, and hurt
+    particles.
+  - Flocking bees (fully developed by Sean): FlockComponent and
+    FlockSystem. Bees match the heading of nearby bees, seek nearby
+    bees, wander, flee from the fly, wrap around the screen, get a new
+    on-screen spot after a camera jump, and face the way they fly using
+    a mirrored copy of the enemy sprite sheet.
+  - Giant fly enemy (fully developed by Sean): Chases the player, hurts
+    on touch, returns home when the player is hurt, speeds up over time,
+    and flashes red with red_pulse.frag.
+  - Goal and levels: Animated goal flag, GoalSystem (player/flag box
+    overlap), and the level chain with the score carried to the next
+    level.
+  - Timer (fully developed by Sean): TimerComponent and TimerSystem.
+    Counts play time with delta time, shows it in the top-right corner
+    during play, carries it across levels, and shows the final time on
+    the end screen.
+  - SpriteManager addition: Registering the same file and rectangle
+    again returns the existing SpriteID, so re-creating scenes no longer
+    fills the atlas.
 
 ============================================================ 
 6. RESOURCE AND IMPLEMENTATION NOTES
@@ -382,3 +406,61 @@ Tool: ChatGPT (OpenAI).
     and level design without AI assistance, as it could not grasp the concepts.
     It was useful for architecture design and verification of the assignment
     specifications, however.
+
+Tool: Claude (Anthropic), used by Sean.
+
+-   Claude was set up as a coding TA. It explained concepts, looked up
+    course material and sprite-sheet cells, and wrote a local test suite
+    (not submitted) whose failing checks showed me logic problems. I
+    wrote the project code myself, following its step-by-step guidance
+    for the flock system, the goal and level chain, the scene ordering
+    (forward declarations), and the sprite atlas fix.
+-   AI-written code (also marked with a comment in the file):
+    -   engine/EntityManager.h:49, EntityManager::RemoveEntity: the line
+        that removes each component type the entity has. Written by
+        Claude in Project 2 and carried over in the port. Prompt (P2):
+        "You mentioned my RemoveEntity was wrong, can you re-explain why
+        and guide me to a possible solution?"
+-   Main prompts used (lightly cleaned up):
+    -   "In the spec's ECSEngine, AddScene() pushes into mNewScenes ...
+        why two lists?"
+    -   "Can you explain how mShaders references the path? I have a hard
+        time seeing how it is actually registered."
+    -   "Do I use the SpawnData like it mentioned or should I do this
+        differently?"
+    -   "Can we just flip the sprite sheet to get the bee facing the
+        opposite way, and flip when its velocity is negative or
+        positive?"
+    -   "Can we add some randomness to the movement? So they don't seem
+        to fly exactly straight?"
+    -   "I want to add seek as my final one, is that total = total +
+        difference?"
+    -   "When I die and spawn very far, the bees all conform to the left
+        side, can I respawn them like when I first summoned them?"
+    -   "I can't figure out the order to place these systems as it keeps
+        saying it's out of order."
+    -   "When I run into the flag, I get atlas is full. What would be
+        the simplest solution in the sprite manager?"
+    -   "If I wanted a second level ... would that be a minor change in
+        GoalSystem?"
+    -   "Is there an easy way to check that if it is a fly, then do
+        something different? Where it only seeks?"
+-   Sean's contribution list above, this Claude section, and the API
+    comments in my engine headers were drafted with Claude.
+-   Reflection: [Sean to write]
+    Claude was most helpful for understanding how things
+    are stored, especially how the scenes and the engine work together.
+    Once I understood that, I often got into a rhythm of making
+    components for new entities, and the main question became where in
+    the code each piece belonged. With a codebase this large, it was
+    useful that Claude could search for the relevant code for me.
+    Sometimes it suggested numbers or variables that did not make sense
+    to me, so I chose my own, and they worked better. A few times it
+    led me toward implementations that were more complicated than they
+    needed to be; after thinking it through, I found simpler ways. After
+    working through the implementation steps, it became much easier,
+    especially near the end, to add new entities and features on my own.
+    Overall it was helpful, and I learned a lot about how an ECS engine
+    works with scenes, which I found to be a really interesting concept.
+
+
