@@ -1,6 +1,7 @@
 #include <fstream>
 #include <iostream>
 #include <vector>
+#include <cmath>
 
 #include "CameraSystem.h"
 #include "CollisionComponent.h"
@@ -175,9 +176,16 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
                     sprComp.shaderName = "sun_pulse";
                 }
                 else if (ch == 'T') {
-                    // Opaque bird overlay
+                    // Birds: in front of the sun and behind the foreground.
                     sprComp.layer = 3;
                     sprComp.parallaxFactor = 0.2f;
+
+                    // Use a different animation phase for each bird.
+                    constexpr float twoPi = 6.283185f;
+                    constexpr float phaseSpacing = 2.399963f;
+
+                    //sprComp.shaderName = "birds";
+                    sprComp.shaderPhase = std::fmod(static_cast<float>(col) * phaseSpacing, twoPi);
                 }
                 else if (ch == 'R') {
                     // empty background, alpha 0 so it can be a placeholder offset next to the birds
@@ -267,6 +275,7 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
         }   
     }
 }
+
 class PauseSystem : public ECSEngine::System<COMPONENTS>{
     public:
         const std::string& GetName() const override {
@@ -316,9 +325,11 @@ std::shared_ptr<Scene> MakePauseScene(View& engine) {
     ECSEngine::InputComponent inptComp{id};
     em.AddComponent(id, inptComp);
 
+    myScene->GetShaderManager().RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds.frag", "birds");
     LoadMap(engine, myScene, gResourcePath, "sky.map");
 
-        //title
+
+    //title
     ECSEngine::SpriteID titleSpriteID = engine.GetSpriteManager().RegisterTexture(
         gResourcePath + "title.png", ECSEngine::Rect(ECSEngine::Point2D(0, 0), 661, 75));
 
@@ -403,6 +414,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     shaderManager.RegisterShader(gResourcePath + "gold_tint.frag", "gold_tint");
     shaderManager.RegisterShader(gResourcePath + "white.frag", "white");
     shaderManager.RegisterShader(gResourcePath + "sun_pulse.frag", "sun_pulse");
+    shaderManager.RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds.frag", "birds");
 
     auto& em = myScene->GetEntityManager();
     //load world map
@@ -659,7 +671,10 @@ std::shared_ptr<Scene> MakeMenuScene(View& engine) {
 
     ECSEngine::InputComponent inptComp{id};
     em.AddComponent(id, inptComp);
+
+    myScene->GetShaderManager().RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds.frag", "birds");
     LoadMap(engine, myScene, gResourcePath, "sky.map");
+
 
     //title
     ECSEngine::SpriteID titleSpriteID = engine.GetSpriteManager().RegisterTexture(
@@ -741,6 +756,8 @@ std::shared_ptr<Scene> MakeEndScene(View& engine, int score) {
 
     ECSEngine::InputComponent inptComp{id};
     em.AddComponent(id, inptComp);
+
+    myScene->GetShaderManager().RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds.frag", "birds");
     LoadMap(engine, myScene, gResourcePath, "sky.map");
 
     //title

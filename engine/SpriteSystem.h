@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include <cstdint>
+#include <cmath>
 
 #include "CameraComponent.h"
 #include "CollisionComponent.h"
@@ -18,6 +19,7 @@
 #include <SFML/Graphics/VertexArray.hpp>
 #include <SFML/Graphics/RenderStates.hpp>
 #include <SFML/Graphics/Shader.hpp>
+#include <SFML/Graphics/Glsl.hpp>
 
 namespace ECSEngine {
 
@@ -221,8 +223,22 @@ public:
             // This code specifically is for alpha, for our complex parallax + shader background.
             // I need the sun to be visible behind the cloud layer, so I have added opacity to layers.
             std::uint8_t alpha = static_cast<std::uint8_t>(std::clamp(spr.opacity, 0.0f, 1.0f) * 255.0f);
+
+            // The red channel carries the bird's phase.
+            // The bird vertex shader reads it before replacing the colour with white.
+            std::uint8_t red = 255;
+            if (spr.shaderName == "birds") {
+                constexpr float twoPi = 6.283185f;
+                float normalizedPhase = std::fmod(spr.shaderPhase, twoPi);
+
+                if (normalizedPhase < 0.0f) {
+                    normalizedPhase += twoPi;
+                }
+
+                red = static_cast<std::uint8_t>((normalizedPhase / twoPi) * 255.0f);
+            }
             // white + alpha
-            sf::Color vertexColor(255, 255, 255, alpha);
+            sf::Color vertexColor(red, 255, 255, alpha);
 
             // First triangle.
             vertices.append(sf::Vertex(sf::Vector2f(left, top), vertexColor, sf::Vector2f(texLeft, texTop)));
@@ -249,6 +265,33 @@ public:
                     if (batch.shaderName == "sun_pulse") {
                         shader->setUniform("time", mElapsedTime);
                     }
+                    else if (batch.shaderName == "birds") {
+                    shader->setUniform("time", mElapsedTime);
+                    // Bobbing settings, in screen pixels.
+                    shader->setUniform("bobAmplitude", 2.5f);
+                    shader->setUniform("bobSpeed", 2.5f);
+
+                    // Approximate centre of the sun in world coordinates.
+                    Point2D sunWorldCenter(1668.0f, 128.0f);
+                    // Apply the same parallax movement used by the sun sprite.
+                    Point2D cameraMovement = cameraCenter - mInitialCameraCenter;
+                    Point2D sunParallaxOffset = cameraMovement * (1.0f - 0.05f);
+                    sunParallaxOffset.y = 0.0f;
+                    sunWorldCenter = sunWorldCenter + sunParallaxOffset;
+
+                    // Convert the sun's position into window coordinates.
+                    Point2D sunScreen = windowManager.WorldToWindow(sunWorldCenter);
+
+                    // OpenGL fragment coordinates have their origin at bottom-left.
+                    float windowHeight = static_cast<float>(window->getSize().y);
+                    shader->setUniform("sunPosition", sf::Glsl::Vec2(sunScreen.x, windowHeight - sunScreen.y));
+
+                    // Convert the approximate world-space sun radius to pixels.
+                    float sunRadius = windowManager.WorldToWindow(78.0f);
+
+                    shader->setUniform("sunRadius", sunRadius);
+                    shader->setUniform("darkening", 0.75f);
+                }
 
                     states.shader = shader;
                 }

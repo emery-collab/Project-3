@@ -14,6 +14,17 @@ void ShaderManager::RegisterShader(const std::string &shaderPath, const std::str
 
 }
 
+// additional shader overload for bird shader which has vertex + fragment
+void ShaderManager::RegisterShader(const std::string& vertexShaderPath, const std::string& fragmentShaderPath, const std::string& shaderName) {
+    sf::Shader& newShader = mShaders[shaderName];
+    bool didItLoad = newShader.loadFromFile(vertexShaderPath, fragmentShaderPath);
+    if (!didItLoad) {
+        std::cerr << "Failed to load shader pair: " << vertexShaderPath << " and " << fragmentShaderPath << "\n";
+    }
+    assert(didItLoad && "Failed to load vertex/fragment shader pair");
+
+}
+
 sf::Shader *ShaderManager::GetShader(const std::string &shaderName) {
     auto desiredShader = mShaders.find(shaderName);
 
