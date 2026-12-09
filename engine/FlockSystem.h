@@ -124,7 +124,7 @@ public:
             else sum = match *0.3f + wander *0.5f + seek*0.2f;
             if(entity.GetType() == "fly"){
                 sum = playerLocation - location.loc;
-                flock.speed = std::clamp(flock.speed + growth * dt,60.0f, 250.0f);
+                flock.speed = std::clamp(flock.speed + growth * dt,120.0f, 300.0f);
                 //flock.speed = flock.speed + growth * dt;
             }
             move.velocity = Normalized(sum) * flock.speed;

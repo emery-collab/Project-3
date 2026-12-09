@@ -596,7 +596,7 @@ std::shared_ptr<Scene> MakeEndScene(View& engine, int score, float playerTime) {
         //Sprite component
         ECSEngine::SpriteComponent sprCompTime{};
         //sprCompScore.score = startscore;
-        sprCompTime.textureID = scoreComp.digitTextureID[timerComp.digitTextureID[timeString[j] - '0']];
+        sprCompTime.textureID = timerComp.digitTextureID[timeString[j] - '0'];       
         sprCompTime.bounds = ECSEngine::Rect(ECSEngine::Point2D(float(window.width - 208 + j*64),16.0f), 64, 64);
         sprCompTime.worldSpace = false;
         sprCompTime.layer = 5;
@@ -794,8 +794,8 @@ std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore, flo
     camComp.position = ECSEngine::Point2D(spawn.x +1000,fixedY);
     //14 rows
     camComp.worldUnitsPerPixel = (14.0f*64.0f)/768.0f;
-    camComp.hardExclusion = ECSEngine::Rect(ECSEngine::Point2D(0.1* window.width, 0), 0.8 * window.width,window.height);
-    camComp.softExclusion = ECSEngine::Rect(ECSEngine::Point2D(0.3* window.width, 0), 0.4 * window.width,window.height);
+camComp.hardExclusion = ECSEngine::Rect(ECSEngine::Point2D(0.2 * window.width, 0), 0.3 * window.width, window.height);
+camComp.softExclusion = ECSEngine::Rect(ECSEngine::Point2D(0.3 * window.width, 0), 0.1 * window.width, window.height);
     //speed of camera movement
     camComp.speed = 1.0f;
     em.AddComponent(camID, camComp);
@@ -964,7 +964,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore, flo
     
     ECSEngine::LocationComponent flyLocComp{};
 
-    flyLocComp.loc = ECSEngine::Point2D(float(0.1* viewWidth) ,float(0.2* viewWidth) );
+    flyLocComp.loc = ECSEngine::Point2D(float(0.4* viewWidth) ,float(0.1* viewWidth) );
     em.AddComponent(flyID, flyLocComp);
 
     ECSEngine::MovementComponent flyMoveComp{};
