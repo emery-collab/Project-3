@@ -226,29 +226,69 @@ public:
 
             // The red channel carries the bird's phase.
             // The bird vertex shader reads it before replacing the colour with white.
-            std::uint8_t red = 255;
             if (spr.shaderName == "birds") {
+                constexpr int subdivisions = 16;
                 constexpr float twoPi = 6.283185f;
-                float normalizedPhase = std::fmod(spr.shaderPhase, twoPi);
 
-                if (normalizedPhase < 0.0f) {
-                    normalizedPhase += twoPi;
+                float phase = std::fmod(spr.shaderPhase, twoPi);
+                if (phase < 0.0f) {
+                    phase += twoPi;
                 }
+                std::uint8_t phaseChannel = static_cast<std::uint8_t>((phase / twoPi) * 255.0f);
 
-                red = static_cast<std::uint8_t>((normalizedPhase / twoPi) * 255.0f);
+                // Each cell is two triangles.
+                for (int y = 0; y < subdivisions; ++y) {
+                    for (int x = 0; x < subdivisions; ++x) {
+                        float u0 = static_cast<float>(x) / subdivisions;
+                        float u1 = static_cast<float>(x + 1) / subdivisions;
+                        float v0 = static_cast<float>(y) / subdivisions;
+                        float v1 = static_cast<float>(y + 1) / subdivisions;
+
+                        float x0 = left + u0 * width;
+                        float x1 = left + u1 * width;
+                        float y0 = top + v0 * height;
+                        float y1 = top + v1 * height;
+
+                        float tx0 = texLeft + u0 * (texRight - texLeft);
+                        float tx1 = texLeft + u1 * (texRight - texLeft);
+                        float ty0 = texTop + v0 * (texBottom - texTop);
+                        float ty1 = texTop + v1 * (texBottom - texTop);
+
+                        auto makeColor = [&](float u, float v) {
+                            return sf::Color(phaseChannel, static_cast<std::uint8_t>(u * 255.0f), static_cast<std::uint8_t>(v * 255.0f), alpha );
+                        };
+
+                        sf::Color c00 = makeColor(u0, v0);
+                        sf::Color c10 = makeColor(u1, v0);
+                        sf::Color c11 = makeColor(u1, v1);
+                        sf::Color c01 = makeColor(u0, v1);
+
+                        // First triangle.
+                        vertices.append(sf::Vertex({x0, y0}, c00, {tx0, ty0}));
+                        vertices.append(sf::Vertex({x1, y0}, c10, {tx1, ty0}));
+                        vertices.append(sf::Vertex({x1, y1}, c11, {tx1, ty1}));
+
+                        // Second triangle.
+                        vertices.append(sf::Vertex({x0, y0}, c00, {tx0, ty0}));
+                        vertices.append(sf::Vertex({x1, y1}, c11, {tx1, ty1}));
+                        vertices.append(sf::Vertex({x0, y1}, c01, {tx0, ty1}));
+                    }
+                }
             }
-            // white + alpha
-            sf::Color vertexColor(red, 255, 255, alpha);
+            else {
+                // Preserve the existing rendering for all other sprites.
+                sf::Color vertexColor(255, 255, 255, alpha);
 
-            // First triangle.
-            vertices.append(sf::Vertex(sf::Vector2f(left, top), vertexColor, sf::Vector2f(texLeft, texTop)));
-            vertices.append(sf::Vertex(sf::Vector2f(right, top), vertexColor, sf::Vector2f(texRight, texTop)));
-            vertices.append(sf::Vertex(sf::Vector2f(right, bottom), vertexColor, sf::Vector2f(texRight, texBottom)));
+                // First triangle.
+                vertices.append(sf::Vertex({left, top}, vertexColor, {texLeft, texTop}));
+                vertices.append(sf::Vertex({right, top}, vertexColor, {texRight, texTop}));
+                vertices.append(sf::Vertex({right, bottom}, vertexColor, {texRight, texBottom}));
 
-            // Second triangle.
-            vertices.append(sf::Vertex(sf::Vector2f(left, top), vertexColor, sf::Vector2f(texLeft, texTop)));
-            vertices.append(sf::Vertex(sf::Vector2f(right, bottom), vertexColor, sf::Vector2f(texRight, texBottom)));
-            vertices.append(sf::Vertex(sf::Vector2f(left, bottom), vertexColor, sf::Vector2f(texLeft, texBottom)));
+                // Second triangle.
+                vertices.append(sf::Vertex({left, top}, vertexColor, {texLeft, texTop}));
+                vertices.append(sf::Vertex({right, bottom}, vertexColor, {texRight, texBottom}));
+                vertices.append(sf::Vertex({left, bottom}, vertexColor, {texLeft, texBottom}));
+            }
         }
 
         // Draw each compatible batch.
@@ -272,23 +312,21 @@ public:
                     shader->setUniform("bobSpeed", 2.5f);
 
                     // Approximate centre of the sun in world coordinates.
-                    Point2D sunWorldCenter(1668.0f, 128.0f);
-                    // Apply the same parallax movement used by the sun sprite.
+                    // Calculate the sun's position in world space.
+                    // The Y tile in sky.map is at column 11, row 2,
+                    // with an additional one-tile vertical offset.
+                    Point2D sunWorldCenter(1920.0f, 128.0f);
+                    // Apply the sun's parallax movement.
                     Point2D cameraMovement = cameraCenter - mInitialCameraCenter;
                     Point2D sunParallaxOffset = cameraMovement * (1.0f - 0.05f);
                     sunParallaxOffset.y = 0.0f;
-                    sunWorldCenter = sunWorldCenter + sunParallaxOffset;
-
-                    // Convert the sun's position into window coordinates.
-                    Point2D sunScreen = windowManager.WorldToWindow(sunWorldCenter);
-
-                    // OpenGL fragment coordinates have their origin at bottom-left.
+                    // Convert the sun's world position to screen coordinates.
+                    Point2D sunScreen = windowManager.WorldToWindow(sunWorldCenter + sunParallaxOffset);
+                    // Convert Y to OpenGL screen coordinates.
                     float windowHeight = static_cast<float>(window->getSize().y);
                     shader->setUniform("sunPosition", sf::Glsl::Vec2(sunScreen.x, windowHeight - sunScreen.y));
-
-                    // Convert the approximate world-space sun radius to pixels.
+                    // Sun's approximate visible radius.
                     float sunRadius = windowManager.WorldToWindow(78.0f);
-
                     shader->setUniform("sunRadius", sunRadius);
                     shader->setUniform("darkening", 0.75f);
                 }
