@@ -4,17 +4,19 @@ uniform float bobSpeed;
 
 void main()
 {
-    // The red vertex-colour channel contains this bird's phase.
+    // Read this bird's individual animation phase.
     float phase = gl_Color.r * 6.2831853;
 
+    // Apply vertical bobbing.
     vec4 vertex = gl_Vertex;
-
-    // Move the whole bird vertically.
     vertex.y -= sin(time * bobSpeed + phase) * bobAmplitude;
 
+    // Transform the vertex into clip space.
     gl_Position = gl_ModelViewProjectionMatrix * vertex;
 
-    // Preserve the texture coordinates and opacity.
-    gl_TexCoord[0] = gl_MultiTexCoord0;
-    gl_FrontColor = vec4(1.0, 1.0, 1.0, gl_Color.a);
+    // IMPORTANT: Apply SFML's texture transformation matrix.
+    gl_TexCoord[0] = gl_TextureMatrix[0] * gl_MultiTexCoord0;
+
+    // Preserve vertex colour and opacity.
+    gl_FrontColor = gl_Color;
 }

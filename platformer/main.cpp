@@ -414,8 +414,8 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     shaderManager.RegisterShader(gResourcePath + "gold_tint.frag", "gold_tint");
     shaderManager.RegisterShader(gResourcePath + "white.frag", "white");
     shaderManager.RegisterShader(gResourcePath + "sun_pulse.frag", "sun_pulse");
-    //shaderManager.RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds.frag", "birds");
-    shaderManager.RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds_test.frag", "birds");
+    shaderManager.RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds.frag", "birds");
+    //shaderManager.RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds_test.frag", "birds");
 
     auto& em = myScene->GetEntityManager();
     //load world map
