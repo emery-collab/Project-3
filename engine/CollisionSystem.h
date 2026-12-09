@@ -13,6 +13,7 @@
 #include "SoundManager.h"
 #include "SystemManager.h"
 #include "SpawnComponent.h"
+#include "FlockComponent.h"
 
 namespace ECSEngine {
 
@@ -359,13 +360,19 @@ public:
                 }
 
                 auto& otherCollision = em.template GetComponent<CollisionComponent>(otherID);
-                const auto& otherLocation = em.template GetComponent<LocationComponent>(otherID);
+                auto& otherLocation = em.template GetComponent<LocationComponent>(otherID);
                 if (!Overlaps(playerBox, GetWorldBox(otherLocation, otherCollision))) {
                     continue;
                 }
 
                 if (otherCollision.doesDamage) {
                     playerDamaged = true;
+                    if(entity.GetType() == "fly"){
+                        auto& otherFlock = em.template GetComponent<FlockComponent>(otherID);
+                        otherLocation.loc = otherFlock.flyHome;
+                        //reset speed
+                        otherFlock.speed = 60.0f;
+                    }
                 } else if (!otherCollision.staticEntity && IsStar(entity)) {
                     collectedStars.push_back(otherID);
                 }
