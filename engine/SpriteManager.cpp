@@ -15,11 +15,14 @@ SpriteID SpriteManager::RegisterTexture(const std::string& texturePath, const Re
 {
     // Load the original image.
     sf::Image original;
+    std::string textKey = texturePath + "|"+std::to_string(sourceRect.topLeft.x)+"|"+std::to_string(sourceRect.topLeft.y)+"|"+std::to_string(sourceRect.width)+"|"+std::to_string(sourceRect.height);
+    if (mRegistered.contains(textKey)) return mRegistered[textKey];
 
     if (!original.loadFromFile(texturePath)) {
         std::cerr << "Failed to load texture: " << texturePath << "\n";
         return static_cast<SpriteID>(-1);
     }
+
 
     // Extract the requested rectangle.
     int sourceX = static_cast<int>(sourceRect.topLeft.x);
@@ -73,7 +76,7 @@ SpriteID SpriteManager::RegisterTexture(const std::string& texturePath, const Re
     // Update shelf-packing position.
     mNextX += width;
     mRowHeight = std::max(mRowHeight, height);
-
+    mRegistered[textKey] = id;
     return id;
 }
 
