@@ -265,7 +265,11 @@ of the sun, clouds, hills, foreground scenery, and birds.
 Created and integrated grayscale.frag, gold_tint.frag, sun_pulse.frag,
 birds.frag, and birds.vert. Implemented the per-bird phase data and
 subdivided bird geometry needed for shader-driven movement, plus sun
-pulsing and bird darkening near the sun. 
+pulsing and bird darkening near the sun. The complex shaders bonus objective
+was completed here by me (hopefully). The sun pulses, the birds have 16x16
+sampling and dual sinusodial bobbing, making them move differently from other
+bird flocks, as well as birds within their own flock visually. They also blot
+out the sun with their silouhettes, and the sun pulses vibrantly over delta time.
 
 - Camera/rendering refinement: 
 Fixed visible screen tearing during horizontal motion by refining
@@ -273,7 +277,10 @@ parallax positioning and pixel-grid alignment. Worked on the interaction
 between camera movement, screen shake, and background rendering. 
 
 - Bird Parallax Flock and animated scenery integration: 
-Added and tuned bird rendering behaviour and the associated shader functionality. 
+Added and tuned bird rendering behaviour and the associated shader functionality.
+This includes 16x16 sampling shader for individual bird flock movement,
+a split vertex + fragment shader for the birds, and the drawing of the asset itself,
+as well as overlaying them in the correct offset. 
 
 - Level design: 
 Created and revised the world map layouts and integrated their terrain,
