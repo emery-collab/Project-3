@@ -32,7 +32,7 @@ private:
 
     sf::Texture mTexture;
     std::vector<sf::Sprite> mSprites;
-
+    std::unordered_map<std::string,SpriteID> mRegistered;
     // Shelf-packing position.
     unsigned int mNextX = 0;
     unsigned int mNextY = 0;
