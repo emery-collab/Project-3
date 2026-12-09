@@ -593,11 +593,12 @@ std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore) {
     shaderManager.RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds.frag", "birds");
     //shaderManager.RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds_test.frag", "birds");
 
+     shaderManager.RegisterShader(gResourcePath + "red_pulse.frag", "red_pulse");
     auto& em = myScene->GetEntityManager();
     //load world map
     if(level == 1){
         LoadMap(engine, myScene, gResourcePath, "sky.map");
-        LoadMap(engine, myScene,  gResourcePath, "world1.map");
+        LoadMap(engine, myScene,  gResourcePath, "world.map");
     }
     //else if(level)
 
@@ -891,6 +892,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore) {
     flySprComp.animationFrameDuration = 0.3f;
     flySprComp.animationTimer = 0.0f;
     flySprComp.animated = true;
+    //flySprComp.shaderName = "red_pulse";
     em.AddComponent(flyID, flySprComp);
     
     ECSEngine::LocationComponent flyLocComp{};
