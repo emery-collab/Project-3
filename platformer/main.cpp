@@ -184,7 +184,7 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
                     constexpr float twoPi = 6.283185f;
                     constexpr float phaseSpacing = 2.399963f;
 
-                    //sprComp.shaderName = "birds";
+                    sprComp.shaderName = "birds";
                     sprComp.shaderPhase = std::fmod(static_cast<float>(col) * phaseSpacing, twoPi);
                 }
                 else if (ch == 'R') {
@@ -414,7 +414,8 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     shaderManager.RegisterShader(gResourcePath + "gold_tint.frag", "gold_tint");
     shaderManager.RegisterShader(gResourcePath + "white.frag", "white");
     shaderManager.RegisterShader(gResourcePath + "sun_pulse.frag", "sun_pulse");
-    shaderManager.RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds.frag", "birds");
+    //shaderManager.RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds.frag", "birds");
+    shaderManager.RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds_test.frag", "birds");
 
     auto& em = myScene->GetEntityManager();
     //load world map
