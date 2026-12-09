@@ -29,8 +29,13 @@ public:
     virtual SpriteManager& GetSpriteManager() = 0;
     //virtual EntityManager<Components...>& GetEntityManager() = 0;
     virtual WindowManager& GetWindowManager() = 0;
+    // Top scene of the stack. The reference is valid until that scene is popped.
     virtual SceneView<Components...>& GetScene() = 0;
+    // New, empty scene sharing the engine's window. The caller owns it until it is given to AddScene.
     virtual std::shared_ptr<SceneView<Components...>>  MakeScene() = 0;
+    // Push / pop are queued and applied after the current frame, so a system may call them
+    // mid-frame. Only the top scene runs and draws; scenes below it are paused, not destroyed.
+    // A popped scene is destroyed once nothing else holds its shared_ptr.
     virtual void AddScene(std::shared_ptr<SceneView<Components...>> scene) = 0;
     virtual void PopScene() = 0;
     //virtual ShaderManager& GetShaderManager() = 0;
