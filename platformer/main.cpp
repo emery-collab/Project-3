@@ -131,9 +131,13 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
             if (file == "sky.map" && (ch == 'X' || ch == 'Y')) {
                 y += static_cast<float>(mp.tileH);
             }
-            // Align the opaque cloud overlay with the original cloud row.
+            // Align the opaque cloud overlay with the original cloud row. down 2 tiles
             if (file == "sky.map" && ch == 'C') {
                 y += static_cast<float>(mp.tileH) * 2.0f;
+            }
+            // Move the birds+padding down three tiles to align it with the cloud row.
+            if (file == "sky.map" && (ch == 'T' || ch == 'R')) {
+                y += static_cast<float>(mp.tileH) * 3.0f;
             }
 
             // Create entity
@@ -169,6 +173,17 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
                     sprComp.layer = 1;
                     sprComp.parallaxFactor = 0.05f;
                     sprComp.shaderName = "sun_pulse";
+                }
+                else if (ch == 'T') {
+                    // Opaque bird overlay
+                    sprComp.layer = 3;
+                    sprComp.parallaxFactor = 0.2f;
+                }
+                else if (ch == 'R') {
+                    // empty background, alpha 0 so it can be a placeholder offset next to the birds
+                    sprComp.layer = 0;
+                    sprComp.parallaxFactor = 0.05f;
+                    sprComp.opacity = 0.0f;
                 }
                 else if (ch == 'q') {
                     // Distant clouds: in front of the sun.
