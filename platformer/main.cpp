@@ -1031,7 +1031,7 @@ camComp.softExclusion = ECSEngine::Rect(ECSEngine::Point2D(0.3 * window.width, 0
     }
     else {
         // world1.map, world2.map, world3.map
-        flagSpawn = ECSEngine::Point2D(9536.0f, 768.0f);
+        flagSpawn = ECSEngine::Point2D(9536.0f, 736.0f);
     }
     ECSEngine::LocationComponent flagLocComp{};
     flagLocComp.loc = flagSpawn;
