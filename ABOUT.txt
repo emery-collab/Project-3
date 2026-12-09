@@ -1,6 +1,7 @@
 CMPUT 350 - Project 3: Platformer Team: Sean Piatt, Emery Theroux
 
-============================================================ 1. OVERVIEW
+============================================================ 
+1. OVERVIEW
 ============================================================
 
 A 2D side-scrolling platformer built on our Entity Component System
@@ -23,8 +24,8 @@ while separate world maps define the gameplay terrain.
 Controls: Arrow keys Move left and right Z Jump / wall jump C Dash Down
 Fast fall Escape Open pause scene Enter Select menu options / continue
 
-============================================================ 2. ENGINE
-AND SYSTEM DESIGN
+============================================================ 
+2. ENGINE AND SYSTEM DESIGN
 ============================================================
 
 ECS Engine and Scenes (engine/ECSEngine.h, engine/Scene.h)
@@ -134,8 +135,8 @@ Camera and Screen Shake (engine/CameraSystem.h)
     renderer ignores the vertical portion of the shake so the background
     does not jump vertically.
 
-============================================================ 3.
-RENDERING, SHADERS, AND WORLD DESIGN
+============================================================ 
+3. RENDERING, SHADERS, AND WORLD DESIGN
 ============================================================
 
 Fragment Shaders
@@ -197,8 +198,9 @@ Gameplay Maps
 -   The level goal is animated and uses grayscale or gold_tint styling
     to communicate progression.
 
-============================================================ 4. GAMEPLAY
-SYSTEMS ============================================================
+============================================================ 
+4. GAMEPLAY SYSTEMS 
+============================================================
 
 Input, Movement, Gravity, and Collision
 
@@ -242,32 +244,54 @@ Spawn, Score, and Goal
     then transitions to the next level or ending scene while carrying
     the score forward.
 
-============================================================ 5. TEAM
-CONTRIBUTIONS
+============================================================ 
+5. TEAM CONTRIBUTIONS
 ============================================================
 
-Emery Theroux: - Sprite Manager and sprite data: Implemented and refined
-SpriteManager, SpriteComponent, and related sprite
-registration/animation usage. - Sprite System: Extensive implementation
-and refinement of layered rendering, SFML vertex-array construction,
+Emery Theroux: 
+- Sprite Manager and sprite data: 
+Implemented and refined SpriteManager, SpriteComponent, and related sprite
+registration/animation usage. 
+
+- Sprite System: 
+Extensive implementation and refinement of layered rendering, SFML vertex-array construction,
 batching by layer and shader, world/screen coordinate handling, opacity,
-animation, and horizontal parallax. - Parallax world/background design:
+animation, and horizontal parallax. 
+
+- Parallax world/background design: 
 Built and iterated on sky.map, including long scrolling zones,
 overlapping background layers, differing parallax speeds, and alignment
-of the sun, clouds, hills, foreground scenery, and birds. - Shaders:
+of the sun, clouds, hills, foreground scenery, and birds. 
+
+- Shaders: 
 Created and integrated grayscale.frag, gold_tint.frag, sun_pulse.frag,
 birds.frag, and birds.vert. Implemented the per-bird phase data and
 subdivided bird geometry needed for shader-driven movement, plus sun
-pulsing and bird darkening near the sun. - Camera/rendering refinement:
+pulsing and bird darkening near the sun. The complex shaders bonus objective
+was completed here by me (hopefully). The sun pulses, the birds have 16x16
+sampling and dual sinusodial bobbing, making them move differently from other
+bird flocks, as well as birds within their own flock visually. They also blot
+out the sun with their silouhettes, and the sun pulses vibrantly over delta time.
+
+- Camera/rendering refinement: 
 Fixed visible screen tearing during horizontal motion by refining
 parallax positioning and pixel-grid alignment. Worked on the interaction
-between camera movement, screen shake, and background rendering. - Flock
-and animated scenery integration: Added and tuned bird rendering
-behaviour and the associated shader functionality. - Level design:
+between camera movement, screen shake, and background rendering. 
+
+- Bird Parallax Flock and animated scenery integration: 
+Added and tuned bird rendering behaviour and the associated shader functionality.
+This includes 16x16 sampling shader for individual bird flock movement,
+a split vertex + fragment shader for the birds, and the drawing of the asset itself,
+as well as overlaying them in the correct offset. 
+
+- Level design: 
 Created and revised the world map layouts and integrated their terrain,
-platforms, hazards, and goal placement. - Artwork: Drew the custom sun,
-background elements, and bird assets. - Integration/debugging: Fixed
-rendering, shader, map-alignment, and other issues found while combining
+platforms, hazards, and goal placement. 
+
+- Artwork: 
+Drew the custom sun, background elements, and bird assets. 
+- Integration/debugging: 
+Fixed rendering, shader, map-alignment, and other issues found while combining
 the systems.
 
 Sean Piatt:
@@ -302,8 +326,8 @@ Sean Piatt:
     again returns the existing SpriteID, so re-creating scenes no longer
     fills the atlas.
 
-============================================================ 6. RESOURCE
-AND IMPLEMENTATION NOTES
+============================================================ 
+6. RESOURCE AND IMPLEMENTATION NOTES
 ============================================================
 
 Resource Ownership and Validity
@@ -340,8 +364,8 @@ Map Loading
 -   The player and camera use a fixed vertical world position; the
     camera follows only along X.
 
-============================================================ 7. AI AND
-EXTERNAL SUPPORT
+============================================================ 
+7. AI AND EXTERNAL SUPPORT
 ============================================================
 
 Tool: ChatGPT (OpenAI).
@@ -376,7 +400,12 @@ Tool: ChatGPT (OpenAI).
     for narrowing down bugs and explaining unfamiliar behaviour.
     Suggestions were not assumed to be correct automatically; they were
     checked against the existing code and often modified during
-    integration.
+    integration. 
+    Very frequently, I found myself completely erasing or changing
+    sections of the AI code provided, or implementing systems like parallax
+    and level design without AI assistance, as it could not grasp the concepts.
+    It was useful for architecture design and verification of the assignment
+    specifications, however.
 
 Tool: Claude (Anthropic), used by Sean.
 
@@ -434,4 +463,4 @@ Tool: Claude (Anthropic), used by Sean.
     Overall it was helpful, and I learned a lot about how an ECS engine
     works with scenes, which I found to be a really interesting concept.
 
-   
+
