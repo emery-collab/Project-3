@@ -1,0 +1,365 @@
+CMPUT 350 - Project 3: Platformer Team: Sean Piatt, Emery Theroux
+
+============================================================ 1. OVERVIEW
+============================================================
+
+A 2D side-scrolling platformer built on our Entity Component System
+(ECS) engine. The project extends the previous platformer with an
+improved sprite-rendering pipeline, multiple scenes, animated sprites,
+shader effects, and layered parallax backgrounds.
+
+The engine separates entity data from the systems that process it.
+Components store data such as location, movement, collision bounds,
+sprite settings, camera state, and flock behaviour. Systems operate on
+entities with the components they require. Each scene owns its own
+entity, system, window, and shader managers, while the engine owns the
+shared sprite and sound managers.
+
+The game includes a menu, gameplay levels, a pause scene, and an ending
+scene. Gameplay uses horizontally scrolling levels with a fixed vertical
+camera position. The shared sky map provides layered background scenery
+while separate world maps define the gameplay terrain.
+
+Controls: Arrow keys Move left and right Z Jump / wall jump C Dash Down
+Fast fall Escape Open pause scene Enter Select menu options / continue
+
+============================================================ 2. ENGINE
+AND SYSTEM DESIGN
+============================================================
+
+ECS Engine and Scenes (engine/ECSEngine.h, engine/Scene.h)
+
+-   ECSEngine owns the shared SpriteManager, SoundManager, and
+    WindowManager, and maintains a stack of active scenes.
+-   Each ECSScene owns its own EntityManager, SystemManager,
+    ShaderManager, and WindowManager access.
+-   EngineView exposes the scene-management API used by systems:
+    MakeScene(), AddScene(), and PopScene().
+-   New scenes are queued and applied after the current frame, avoiding
+    replacement of the active scene while its systems are running.
+-   Scene transitions are used for the menu, gameplay, pause, and ending
+    screens. A scene can be pushed or the current scene popped through
+    the engine interface.
+
+Component and Entity Storage (engine/Component.h, engine/EntityManager.h)
+
+-   Components are stored by type in separate ComponentStorage
+    collections. Entities keep indices into the relevant component
+    storage.
+-   EntityManager creates and removes entities, associates components
+    with entities, and reuses freed entity and component slots.
+-   HasComponent() should be used before GetComponent(). GetComponent()
+    returns a reference to stored component data.
+-   Entity IDs may be reused after removal, so an old ID should not be
+    treated as a permanent identity after its entity is removed.
+
+System Manager (engine/SystemManager.h)
+
+-   Systems implement the System interface and provide Run() and
+    GetName().
+-   SystemManager owns systems through unique_ptr and executes them in
+    the order they were added.
+-   Each scene has its own SystemManager, allowing different scenes to
+    register only the systems they need and to control execution order.
+
+Sprite Manager (engine/SpriteManager.h/.cpp)
+
+-   SpriteManager loads image files, extracts requested source
+    rectangles, and packs those images into a shared texture atlas.
+-   RegisterTexture() returns a SpriteID used by SpriteComponent and
+    animation-frame lists.
+-   Re-registering the same path and source rectangle returns the
+    existing ID rather than adding a duplicate atlas entry.
+-   The manager owns its atlas texture and sprite objects. The atlas
+    texture remains owned by the SpriteManager for its lifetime.
+-   GetSprite() returns a reference to an internally stored sf::Sprite.
+    That reference must not be retained across a later RegisterTexture()
+    call, because the internal sprite vector may reallocate. Store the
+    SpriteID instead and retrieve the sprite when needed.
+-   Sprite IDs remain valid for the lifetime of the SpriteManager,
+    provided the manager itself remains alive.
+
+Sprite Component (engine/SpriteComponent.h)
+
+-   SpriteComponent stores the sprite ID, local bounds, coordinate-space
+    choice, render layer, parallax factor, opacity, shader name, shader
+    phase, and animation state.
+-   Animation frames are stored as SpriteIDs. The component supports
+    ordinary looping animation and movement-based animation with
+    separate idle, jump, and fall textures.
+-   Parallax factor 1.0 follows the camera normally; smaller values move
+    more slowly than the gameplay world.
+
+Sprite System (engine/SpriteSystem.h)
+
+-   Collects entities with SpriteComponent and uses a stable sort by
+    layer so sprites are drawn in a predictable back-to-front order.
+-   Converts world-space positions and dimensions through the scene’s
+    WindowManager. Screen-space sprites remain positioned relative to
+    the window.
+-   Builds SFML triangle vertex arrays rather than issuing a separate
+    sprite draw for every entity. Sprites are batched when their layer
+    and shader match, then drawn using the shared atlas texture.
+-   Supports opacity through vertex alpha, allowing background layers to
+    overlap without every layer being fully opaque.
+-   Applies horizontal parallax relative to the camera’s initial
+    position. The vertical parallax offset is intentionally disabled
+    because the camera only moves horizontally; this also prevents
+    vertical screen shake from shifting the parallax scenery.
+-   Snaps horizontal parallax offsets to the pixel grid to reduce
+    visible seams and screen tearing during camera movement.
+-   Updates animation timers using elapsed frame time. The player
+    switches between idle, jump, fall, and walking frames based on
+    movement and collision state. Other animated sprites loop through
+    their frame lists.
+
+Shader Manager (engine/ShaderManager.h/.cpp)
+
+-   Each scene owns a ShaderManager that registers fragment shaders and
+    vertex/fragment shader pairs by name.
+-   GetShader() returns a pointer to a shader stored inside that scene’s
+    ShaderManager. The pointer is intended for use while that scene and
+    its ShaderManager remain alive; do not retain it after the scene is
+    destroyed.
+-   SpriteSystem selects a shader by the shader name stored in
+    SpriteComponent and supplies uniforms where required.
+
+Camera and Screen Shake (engine/CameraSystem.h)
+
+-   The camera follows the player horizontally using hard and soft
+    exclusion regions while keeping its vertical centre fixed.
+-   Camera shake is applied as a temporary offset to the camera view
+    rather than permanently modifying the camera’s tracked position.
+-   The shake strength decreases over its duration, and the parallax
+    renderer ignores the vertical portion of the shake so the background
+    does not jump vertically.
+
+============================================================ 3.
+RENDERING, SHADERS, AND WORLD DESIGN
+============================================================
+
+Fragment Shaders
+
+-   grayscale.frag: converts sprite colour to grayscale. Used to
+    visually distinguish inactive or earlier level goals.
+-   gold_tint.frag: applies a warm gold colour tint to a sprite, used to
+    distinguish the final goal.
+-   sun_pulse.frag: uses elapsed time to pulse the sun’s brightness.
+-   white.frag: converts sampled sprite colour to a white intensity
+    value while preserving alpha.
+-   birds.frag: darkens the bird sprites as they pass in front of the
+    sun, using the sun’s screen-space position and radius.
+
+Bird Vertex Shader (birds.vert)
+
+-   Uses per-vertex colour channels as data: one channel carries a
+    per-bird phase and the others encode local position within the bird
+    tile.
+-   Applies a small time-based vertical bob to vertices. Varying phase
+    and speed across each tile makes the motion less uniform.
+-   The SpriteSystem subdivides bird quads into a grid of smaller cells
+    so the vertex shader can produce spatially varying motion instead of
+    moving the entire bird tile as one rigid quad.
+-   The fragment shader then applies the sun-crossing darkening effect.
+
+Parallax Background (assets/sky.map)
+
+-   sky.map is loaded as a shared background in gameplay and
+    menu-related scenes.
+-   It combines multiple layers with different parallax factors,
+    including distant sky/cloud elements, middle-distance hills,
+    foreground scenery, the sun, and birds.
+-   The map is designed as a long horizontal sequence of zones. As the
+    camera scrolls, different background arrangements and overlapping
+    layers create changes in the scenery without moving the camera
+    vertically.
+-   Per-tile layer, parallax, opacity, and shader settings are assigned
+    by LoadMap() according to the map character.
+-   The sun uses a low parallax factor and the sun_pulse fragment
+    shader. Bird tiles use their own parallax factor and the birds
+    vertex/fragment shader pair.
+-   Custom sun, background, and bird artwork was created for the
+    project.
+
+Gameplay Maps
+
+-   world.map is the initial level. world1.map, world2.map, and
+    world3.map provide additional level layouts.
+-   LoadMap() reads each map’s dictionary, origin, tile dimensions, grid
+    dimensions, and character grid. It registers the corresponding
+    sprite regions and creates entities with location and sprite
+    components; dictionary entries with collision data also create
+    collision components.
+-   The gameplay camera is horizontal-only, so the main ground line
+    remains at a consistent vertical position. Level variation comes
+    from the arrangement of terrain, gaps, platforms, hazards, and
+    scenery along the horizontal axis.
+-   The level goal is animated and uses grayscale or gold_tint styling
+    to communicate progression.
+
+============================================================ 4. GAMEPLAY
+SYSTEMS ============================================================
+
+Input, Movement, Gravity, and Collision
+
+-   InputSystem translates keyboard input into player movement, jumping,
+    wall jumping, and dash behaviour.
+-   MovementSystem updates locations from velocity and elapsed frame
+    time.
+-   GravitySystem applies gravity and controls falling behaviour.
+-   CollisionLateSystem preserves prior-frame collision information.
+    CollisionSystem detects and resolves collisions, updates contact
+    state, and handles gameplay interactions.
+-   These systems build on the player movement, physics, and collision
+    work from the previous project.
+
+Animation
+
+-   Player animation changes according to whether the player is idle,
+    moving on the ground, rising, or falling.
+-   Other animated sprites, including the flag and bees, use looping
+    frame sequences.
+-   Animation timers use delta time so animation speed is not tied to
+    frame rate.
+
+Flock System (engine/FlockSystem.h, engine/FlockComponent.h)
+
+-   Bee entities use FlockComponent to store their movement speed,
+    wander angle, and left/right animation frames.
+-   FlockSystem considers nearby bee positions and velocities to combine
+    alignment, attraction, and wandering behaviour.
+-   Bees wrap or reposition when they move outside the visible world
+    region and switch animation frames according to their horizontal
+    direction.
+
+Spawn, Score, and Goal
+
+-   SpawnSystem processes SpawnComponent timers and creates the
+    configured spawned entities.
+-   ScoreSystem updates the score display when the player collects
+    stars.
+-   GoalSystem checks overlap between the player and the level flag,
+    then transitions to the next level or ending scene while carrying
+    the score forward.
+
+============================================================ 5. TEAM
+CONTRIBUTIONS
+============================================================
+
+Emery Theroux: - Sprite Manager and sprite data: Implemented and refined
+SpriteManager, SpriteComponent, and related sprite
+registration/animation usage. - Sprite System: Extensive implementation
+and refinement of layered rendering, SFML vertex-array construction,
+batching by layer and shader, world/screen coordinate handling, opacity,
+animation, and horizontal parallax. - Parallax world/background design:
+Built and iterated on sky.map, including long scrolling zones,
+overlapping background layers, differing parallax speeds, and alignment
+of the sun, clouds, hills, foreground scenery, and birds. - Shaders:
+Created and integrated grayscale.frag, gold_tint.frag, sun_pulse.frag,
+birds.frag, and birds.vert. Implemented the per-bird phase data and
+subdivided bird geometry needed for shader-driven movement, plus sun
+pulsing and bird darkening near the sun. - Camera/rendering refinement:
+Fixed visible screen tearing during horizontal motion by refining
+parallax positioning and pixel-grid alignment. Worked on the interaction
+between camera movement, screen shake, and background rendering. - Flock
+and animated scenery integration: Added and tuned bird rendering
+behaviour and the associated shader functionality. - Level design:
+Created and revised the world map layouts and integrated their terrain,
+platforms, hazards, and goal placement. - Artwork: Drew the custom sun,
+background elements, and bird assets. - Integration/debugging: Fixed
+rendering, shader, map-alignment, and other issues found while combining
+the systems.
+
+Sean Piatt: - [Teammate to complete: provide a more specific list of the
+systems, engine components, or gameplay features implemented.] - Current
+general description to verify and expand: worked on the ShaderManager
+and its integration with per-scene shader resources, as well as
+menu/pause functionality and scene/level transition work. Please replace
+this description with the exact files and responsibilities from the
+final git review.
+
+============================================================ 6. RESOURCE
+AND IMPLEMENTATION NOTES
+============================================================
+
+Resource Ownership and Validity
+
+-   ECSEngine owns the SpriteManager and SoundManager. These managers
+    remain available while the engine exists.
+-   Each ECSScene owns its ShaderManager, EntityManager, and
+    SystemManager. Scene-specific shaders and systems are destroyed when
+    that scene is destroyed.
+-   SpriteManager owns the texture atlas and its sf::Sprite objects.
+    Keep SpriteIDs rather than long-lived references to sf::Sprite
+    objects: GetSprite() references can be invalidated by a later
+    RegisterTexture() call if the sprite vector reallocates.
+-   ShaderManager owns its shaders in an unordered_map. GetShader()
+    returns a pointer to a shader owned by that manager; use it only
+    while the corresponding scene remains alive.
+-   EntityManager owns component storage. GetComponent() returns a
+    reference into that storage. Such references must not be kept across
+    operations that can add or remove components of the same type, since
+    the underlying vector may reallocate or reuse a slot.
+-   Entity IDs and component slots may be reused after removal. Check
+    validEntity() and HasComponent() before accessing them.
+-   Systems are owned by SystemManager through unique_ptr and are
+    destroyed when removed from the manager or when their scene is
+    destroyed.
+
+Map Loading
+
+-   LoadMap() uses the map dictionary to associate a character with a
+    sprite-sheet region and, when present, a collision rectangle.
+-   The same loader is used for sky.map and gameplay maps. The map
+    filename determines whether background-specific offsets, layers,
+    opacity, parallax factors, and shaders are applied.
+-   The player and camera use a fixed vertical world position; the
+    camera follows only along X.
+
+============================================================ 7. AI AND
+EXTERNAL SUPPORT
+============================================================
+
+Tool: ChatGPT (OpenAI).
+
+-   ChatGPT was used as an implementation and debugging assistant.
+    Typical requests involved explaining unfamiliar engine code,
+    reviewing system behaviour, identifying the source of compiler or
+    rendering bugs, and suggesting targeted changes.
+-   Generalized prompts included:
+    -   “Can you walk me through how this system should work and where
+        the changes belong in the existing code?”
+    -   “Can you review my SpriteSystem implementation against the
+        assignment requirements and identify anything missing?”
+    -   “Why are the sprites tearing or showing gaps while the camera
+        moves, and how can I fix it without introducing new artifacts?”
+    -   “How should I apply parallax when the camera only moves on the
+        X-axis?”
+    -   “Can you explain how to pass per-sprite information to a vertex
+        shader and use it to animate individual tiles?”
+    -   “Can you help me debug the shader uniforms and the interaction
+        between the sun, clouds, and birds?”
+    -   “Can you review the map layout and make sure the terrain
+        dictionary caps and edges are used consistently?”
+    -   “Can you help organize the implementation notes, team
+        contributions, and resource lifetime documentation?”
+-   AI was also used to explain code, compare implementation choices,
+    suggest debugging approaches, and help structure documentation.
+-   All generated suggestions were reviewed and adapted during
+    implementation and testing. The team is responsible for the
+    submitted code and should be able to explain its operation.
+-   Reflection: AI was most useful as an interactive coding assistant
+    for narrowing down bugs and explaining unfamiliar behaviour.
+    Suggestions were not assumed to be correct automatically; they were
+    checked against the existing code and often modified during
+    integration.
+
+IMPORTANT: - The assignment requires a complete transcript/log of all AI
+queries used for the project. The generalized examples above are not a
+substitute for that complete transcript. Include the required query log
+as a separate file or appendix before submission, and identify any
+AI-generated code explicitly where required by the course policy. -
+Confirm the teammate contribution section with Sean before submission.
+The description above is intentionally provisional. - Review the final
+engine headers to ensure the resource ownership and reference-validity
+comments match the submitted code.

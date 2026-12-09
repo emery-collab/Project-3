@@ -220,12 +220,12 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
                     sprComp.parallaxFactor = 0.5f;
                 }
                 else if (ch == 'L') {
-                    sprComp.layer = 4;
+                    sprComp.layer = 3;
                     sprComp.parallaxFactor = 0.8f;
                 }
                 else if (ch == 'f') {
                     // Foreground landscape.
-                    sprComp.layer = 4;
+                    sprComp.layer = 3;
                     sprComp.parallaxFactor = 0.8f;
                 }
                 else if (ch == 'b') {
@@ -595,13 +595,15 @@ std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore) {
 
      shaderManager.RegisterShader(gResourcePath + "red_pulse.frag", "red_pulse");
     auto& em = myScene->GetEntityManager();
-    //load world map
-    if(level == 1){
-        LoadMap(engine, myScene, gResourcePath, "sky.map");
-        LoadMap(engine, myScene,  gResourcePath, "world.map");
-    }
-    //else if(level)
 
+    //load world map
+    // Load the background and the map for the current level.
+    LoadMap(engine, myScene, gResourcePath, "sky.map");
+
+    // Level 0-3 use world.map/1/2/3
+    const std::string worldMap = (level == 0) ? "world.map" : "world" + std::to_string(level) + ".map";
+
+    LoadMap(engine, myScene, gResourcePath, worldMap);
 
     // Place player
     //auto& topSceneEvents = myScene->GetScene();
@@ -940,7 +942,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore) {
     flagSprComp.bounds = ECSEngine::Rect(ECSEngine::Point2D(0.0f, 0.0f), 64*flagSize, 64*flagSize);
     flagSprComp.worldSpace = true;
     flagSprComp.animationFrames = flagFrames;
-    flagSprComp.layer = 3;
+    flagSprComp.layer = 6;
     flagSprComp.currentAnimationFrame = 0;
     flagSprComp.animationFrameDuration = 0.3f;
     flagSprComp.animationTimer = 0.0f;
@@ -949,8 +951,9 @@ std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore) {
     flagSprComp.animated = true;
     em.AddComponent(flagID, flagSprComp);
 
-    ECSEngine::Point2D flagSpawn(16 * 64.0f, 6* 64.0f);
-    ECSEngine::LocationComponent flagLocComp{}; 
+    // Place the level-ending flag near the player spawn.
+    ECSEngine::Point2D flagSpawn(10 * 64.0f, 7 * 64.0f);
+    ECSEngine::LocationComponent flagLocComp{};
     flagLocComp.loc = flagSpawn;
     em.AddComponent(flagID, flagLocComp);
 
@@ -1000,7 +1003,7 @@ class MenuSystem : public ECSEngine::System<COMPONENTS>{
 
             if(enterPressed){
                 engine->PopScene();
-                engine->AddScene(MakeGameScene(*engine,1,0));
+                engine->AddScene(MakeGameScene(*engine,0,0));
             }
 
             
