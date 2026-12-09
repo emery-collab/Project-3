@@ -1,6 +1,7 @@
 #include <fstream>
 #include <iostream>
 #include <vector>
+#include <cmath>
 
 #include "CameraSystem.h"
 #include "CollisionComponent.h"
@@ -136,9 +137,13 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
             if (file == "sky.map" && (ch == 'X' || ch == 'Y')) {
                 y += static_cast<float>(mp.tileH);
             }
-            // Align the opaque cloud overlay with the original cloud row.
+            // Align the opaque cloud overlay with the original cloud row. down 2 tiles
             if (file == "sky.map" && ch == 'C') {
                 y += static_cast<float>(mp.tileH) * 2.0f;
+            }
+            // Move the birds+padding down three tiles to align it with the cloud row.
+            if (file == "sky.map" && (ch == 'T' || ch == 'R')) {
+                y += static_cast<float>(mp.tileH) * 3.0f;
             }
 
             // Create entity
@@ -174,6 +179,24 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
                     sprComp.layer = 1;
                     sprComp.parallaxFactor = 0.05f;
                     sprComp.shaderName = "sun_pulse";
+                }
+                else if (ch == 'T') {
+                    // Birds: in front of the sun and behind the foreground.
+                    sprComp.layer = 3;
+                    sprComp.parallaxFactor = 0.2f;
+
+                    // Use a different animation phase for each bird.
+                    constexpr float twoPi = 6.283185f;
+                    constexpr float phaseSpacing = 2.399963f;
+
+                    sprComp.shaderName = "birds";
+                    sprComp.shaderPhase = std::fmod(static_cast<float>(col) * phaseSpacing, twoPi);
+                }
+                else if (ch == 'R') {
+                    // empty background, alpha 0 so it can be a placeholder offset next to the birds
+                    sprComp.layer = 0;
+                    sprComp.parallaxFactor = 0.05f;
+                    sprComp.opacity = 0.0f;
                 }
                 else if (ch == 'q') {
                     // Distant clouds: in front of the sun.
@@ -218,11 +241,10 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
             }
 
             // After the parallax assignments, register shaders
-            if (file == "world.map") {
-                if (ch == 'x') {
-                    sprComp.shaderName = "grayscale";
-                }
+            if (ch == 'x') {
+                sprComp.shaderName = "grayscale";
             }
+            
 
             em.AddComponent(id, sprComp);
 
@@ -379,9 +401,11 @@ std::shared_ptr<Scene> MakePauseScene(View& engine) {
     ECSEngine::InputComponent inptComp{id};
     em.AddComponent(id, inptComp);
 
+    myScene->GetShaderManager().RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds.frag", "birds");
     LoadMap(engine, myScene, gResourcePath, "sky.map");
 
-        //title
+
+    //title
     ECSEngine::SpriteID titleSpriteID = engine.GetSpriteManager().RegisterTexture(
         gResourcePath + "title.png", ECSEngine::Rect(ECSEngine::Point2D(0, 0), 661, 75));
 
@@ -566,12 +590,14 @@ std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore) {
     shaderManager.RegisterShader(gResourcePath + "gold_tint.frag", "gold_tint");
     shaderManager.RegisterShader(gResourcePath + "white.frag", "white");
     shaderManager.RegisterShader(gResourcePath + "sun_pulse.frag", "sun_pulse");
+    shaderManager.RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds.frag", "birds");
+    //shaderManager.RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds_test.frag", "birds");
 
     auto& em = myScene->GetEntityManager();
     //load world map
     if(level == 1){
         LoadMap(engine, myScene, gResourcePath, "sky.map");
-        LoadMap(engine, myScene,  gResourcePath, "world.map");
+        LoadMap(engine, myScene,  gResourcePath, "world1.map");
     }
     //else if(level)
 
@@ -913,7 +939,10 @@ std::shared_ptr<Scene> MakeMenuScene(View& engine) {
 
     ECSEngine::InputComponent inptComp{id};
     em.AddComponent(id, inptComp);
+
+    myScene->GetShaderManager().RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds.frag", "birds");
     LoadMap(engine, myScene, gResourcePath, "sky.map");
+
 
     //title
     ECSEngine::SpriteID titleSpriteID = engine.GetSpriteManager().RegisterTexture(

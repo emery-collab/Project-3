@@ -40,6 +40,9 @@ public:
     // Empty means no shader.
     std::string shaderName;
 
+    // Per-sprite phase offset for shader-based animation.
+    float shaderPhase = 0.0f;
+
     // Animation information.
     std::vector<SpriteID> animationFrames;
     size_t currentAnimationFrame = 0;
