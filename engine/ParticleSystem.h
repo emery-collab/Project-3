@@ -105,6 +105,7 @@ void ParticleBurst(EntityManager<Components...>& em, Point2D spot, SpriteID spr,
         sprite.layer = 4; // Render particles above background and world.
         if(shaderType == "land") sprite.shaderName = "white";
         if(shaderType == "star") sprite.shaderName = "gold_tint";
+        if(shaderType == "hurt") sprite.shaderName = "red_pulse";
 
         em.AddComponent(parID, sprite);
 
