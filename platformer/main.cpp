@@ -241,11 +241,10 @@ void LoadMap(View& engine, std::shared_ptr<Scene>& scene, const std::string& pat
             }
 
             // After the parallax assignments, register shaders
-            if (file == "world.map") {
-                if (ch == 'x') {
-                    sprComp.shaderName = "grayscale";
-                }
+            if (ch == 'x') {
+                sprComp.shaderName = "grayscale";
             }
+            
 
             em.AddComponent(id, sprComp);
 
@@ -586,7 +585,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine) {
     auto& em = myScene->GetEntityManager();
     //load world map
     LoadMap(engine, myScene, gResourcePath, "sky.map");
-    LoadMap(engine, myScene,  gResourcePath, "world.map");
+    LoadMap(engine, myScene,  gResourcePath, "world1.map");
 
     // Place player
     //auto& topSceneEvents = myScene->GetScene();
