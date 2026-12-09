@@ -401,6 +401,8 @@ std::shared_ptr<Scene> MakePauseScene(View& engine) {
     ECSEngine::InputComponent inptComp{id};
     em.AddComponent(id, inptComp);
 
+    // Register shaders
+    myScene->GetShaderManager().RegisterShader(gResourcePath + "sun_pulse.frag","sun_pulse");
     myScene->GetShaderManager().RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds.frag", "birds");
     LoadMap(engine, myScene, gResourcePath, "sky.map");
 
@@ -514,6 +516,10 @@ std::shared_ptr<Scene> MakeEndScene(View& engine, int score) {
 
     ECSEngine::InputComponent inptComp{id};
     em.AddComponent(id, inptComp);
+
+    // Register shaders
+    myScene->GetShaderManager().RegisterShader(gResourcePath + "sun_pulse.frag","sun_pulse");
+    myScene->GetShaderManager().RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds.frag", "birds");
     LoadMap(engine, myScene, gResourcePath, "sky.map");
 
     //title
@@ -952,7 +958,16 @@ std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore) {
     em.AddComponent(flagID, flagSprComp);
 
     // Place the level-ending flag near the player spawn.
-    ECSEngine::Point2D flagSpawn(10 * 64.0f, 7 * 64.0f);
+    ECSEngine::Point2D flagSpawn;
+
+    if (level == 0) {
+        // world.map
+        flagSpawn = ECSEngine::Point2D(5760.0f, 640.0f);
+    }
+    else {
+        // world1.map, world2.map, world3.map
+        flagSpawn = ECSEngine::Point2D(9536.0f, 768.0f);
+    }
     ECSEngine::LocationComponent flagLocComp{};
     flagLocComp.loc = flagSpawn;
     em.AddComponent(flagID, flagLocComp);
@@ -1022,6 +1037,8 @@ std::shared_ptr<Scene> MakeMenuScene(View& engine) {
     ECSEngine::InputComponent inptComp{id};
     em.AddComponent(id, inptComp);
 
+    // Register shaders
+    myScene->GetShaderManager().RegisterShader(gResourcePath + "sun_pulse.frag","sun_pulse");
     myScene->GetShaderManager().RegisterShader(gResourcePath + "birds.vert", gResourcePath + "birds.frag", "birds");
     LoadMap(engine, myScene, gResourcePath, "sky.map");
 
