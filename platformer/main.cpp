@@ -27,19 +27,22 @@
 #include "FlockComponent.h"
 #include "FlockSystem.h"
 #include "Keyboard.h"
+#include "TimerComponent.h"
+#include "TimerSystem.h"
 #include <random>
 std::string gResourcePath = "assets/";
 #define COMPONENTS                                                                             \
     ECSEngine::LocationComponent, ECSEngine::MovementComponent, ECSEngine::CollisionComponent, \
         ECSEngine::SpriteComponent, ECSEngine::SpawnComponent, ECSEngine::CameraComponent,     \
         ECSEngine::CameraFollower, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
-        ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent,ECSEngine::ParticleComponent,ECSEngine::FlockComponent
+        ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent,ECSEngine::ParticleComponent,ECSEngine::FlockComponent, \
+        ECSEngine::TimerComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 using Scene = ECSEngine::SceneView<COMPONENTS>;
 using View = ECSEngine::EngineView<COMPONENTS>;
 std::shared_ptr<Scene> MakePauseScene(View& engine);
-std::shared_ptr<Scene> MakeEndScene(View& engine, int score);
-std::shared_ptr<Scene> MakeGameScene(View& engine, int level, int startscore);
+std::shared_ptr<Scene> MakeEndScene(View& engine, int score, float seconds);
+std::shared_ptr<Scene> MakeGameScene(View& engine, int level, int startscore, float startTime);
 std::shared_ptr<Scene> MakeMenuScene(View& engine);
 struct loadedSprites{
     int dictIdent = 0;
@@ -346,7 +349,6 @@ class PauseSystem : public ECSEngine::System<COMPONENTS>{
             if(escapePressed){
                 input.keydown.reset();
                 engine->PopScene();
-                //engine->AddScene(MakeGameScene(*engine));
             }
 
             
@@ -460,6 +462,7 @@ class GoalSystem : public ECSEngine::System<COMPONENTS>{
             bool playerFound = false;
             bool flagFound = false;
             int playerScore = 0;
+            float playerTime = 0.0f;
 
         for (const ECSEngine::Entity& entity : em) {
             ECSEngine::EntityID id = entity.GetID();
@@ -481,6 +484,13 @@ class GoalSystem : public ECSEngine::System<COMPONENTS>{
                 em.template HasComponent<ECSEngine::ScoreComponent>(id)) {
                 auto& score = em.template GetComponent<ECSEngine::ScoreComponent>(id);
                 playerScore = score.score;
+                
+            }
+            if (em.validEntity(id) && entity.GetType() == "timer" &&
+                em.template HasComponent<ECSEngine::TimerComponent>(id)) {
+                auto& time = em.template GetComponent<ECSEngine::TimerComponent>(id);
+                playerTime = time.seconds;
+                
             }
         if(playerFound && flagFound){
             if(playerBounds.topLeft.x < flagBounds.topLeft.x + flagBounds.width &&
@@ -490,11 +500,11 @@ class GoalSystem : public ECSEngine::System<COMPONENTS>{
                {
                     if(mLevel!= 4){
                         engine->PopScene();
-                        engine->AddScene(MakeGameScene(*engine,mLevel,playerScore));
+                        engine->AddScene(MakeGameScene(*engine,mLevel,playerScore,playerTime));
                     }
                     else{
                         engine->PopScene();
-                        engine->AddScene(MakeEndScene(*engine,playerScore));
+                        engine->AddScene(MakeEndScene(*engine,playerScore,playerTime));
                     }
 
                }
@@ -505,7 +515,7 @@ class GoalSystem : public ECSEngine::System<COMPONENTS>{
     private:
         int mLevel;
 };
-std::shared_ptr<Scene> MakeEndScene(View& engine, int score) {
+std::shared_ptr<Scene> MakeEndScene(View& engine, int score, float playerTime) {
     std::shared_ptr<Scene> myScene = engine.MakeScene();
     auto& em = myScene->GetEntityManager();
     ECSEngine::EntityID id = em.CreateEntity("menu"); 
@@ -569,6 +579,32 @@ std::shared_ptr<Scene> MakeEndScene(View& engine, int score) {
         sprCompScore.layer = 5;
         em.AddComponent(scoreComp.digitID[j], sprCompScore);
     }
+    ECSEngine::TimerComponent timerComp{};
+    for(int i = 0; i < 10; ++i){
+        timerComp.digitTextureID[i] = scoreComp.digitTextureID[i];
+    }
+    timerComp.seconds = playerTime;
+    int wholeSeconds = static_cast<int>(playerTime);
+    
+    std::string timeString = std::format("{:03}", wholeSeconds);
+    for(int j = 0; j<3; ++j){
+        timerComp.digitID[j] = em.CreateEntity(std::string("digit"+std::to_string(j)));
+        //timer component
+        ECSEngine::LocationComponent locCompScore{};
+        locCompScore.loc = ECSEngine::Point2D(float(window.width - 208 + j*64), 16.0f);
+        em.AddComponent(timerComp.digitID[j], locCompScore);
+        //Sprite component
+        ECSEngine::SpriteComponent sprCompTime{};
+        //sprCompScore.score = startscore;
+        sprCompTime.textureID = scoreComp.digitTextureID[timerComp.digitTextureID[timeString[j] - '0']];
+        sprCompTime.bounds = ECSEngine::Rect(ECSEngine::Point2D(float(window.width - 208 + j*64),16.0f), 64, 64);
+        sprCompTime.worldSpace = false;
+        sprCompTime.layer = 5;
+        em.AddComponent(timerComp.digitID[j], sprCompTime);
+    }
+
+    ECSEngine::EntityID timerEntity = em.CreateEntity("timer");
+    em.AddComponent(timerEntity, timerComp);
     
     auto& sm = myScene->GetSystemManager();
     auto& wm = myScene->GetWindowManager();
@@ -580,7 +616,7 @@ std::shared_ptr<Scene> MakeEndScene(View& engine, int score) {
 
 }
 
-std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore) {
+std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore, float startTime) {
     std::shared_ptr<Scene> myScene = engine.MakeScene();
 
     // Register gameplay shaders.
@@ -604,7 +640,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore) {
 
     LoadMap(engine, myScene, gResourcePath, worldMap);
 
-    // Place player
+    // Place playertimeeString
     //auto& topSceneEvents = myScene->GetScene();
 
     //auto& em = engine.GetEntityManager();
@@ -690,7 +726,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore) {
     respwComp.loc = spawn;
     em.AddComponent(id, respwComp);
 
-    
+    ECSEngine::Rect window = engine.GetWindowManager().GetWindowBounds();
     // Setup score component
     ECSEngine::ScoreComponent scoreComp{};
     for(int i = 0; i < 10; ++i){
@@ -718,13 +754,42 @@ std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore) {
     }
     ECSEngine::EntityID scoreEntity = em.CreateEntity("score");
     em.AddComponent(scoreEntity, scoreComp);
+    // TIMER
+
+    ECSEngine::TimerComponent timerComp{};
+    for(int i = 0; i < 10; ++i){
+        timerComp.digitTextureID[i] = scoreComp.digitTextureID[i];
+    }
+    timerComp.seconds = startTime;
+    int wholeSeconds = static_cast<int>(startTime);
+    
+    std::string timeString = std::format("{:03}", wholeSeconds);
+    for(int j = 0; j<3; ++j){
+        timerComp.digitID[j] = em.CreateEntity(std::string("digit"+std::to_string(j)));
+        //timer component
+        ECSEngine::LocationComponent locCompScore{};
+        locCompScore.loc = ECSEngine::Point2D(float(window.width - 208 + j*64), 16.0f);
+        em.AddComponent(timerComp.digitID[j], locCompScore);
+        //Sprite component
+        ECSEngine::SpriteComponent sprCompTime{};
+        //sprCompScore.score = startscore;
+        sprCompTime.textureID = scoreComp.digitTextureID[timerComp.digitTextureID[timeString[j] - '0']];
+        sprCompTime.bounds = ECSEngine::Rect(ECSEngine::Point2D(float(window.width - 208 + j*64), 16.0f), 64, 64);
+        sprCompTime.worldSpace = false;
+        sprCompTime.layer = 5;
+        em.AddComponent(timerComp.digitID[j], sprCompTime);
+    }
+
+    ECSEngine::EntityID timerEntity = em.CreateEntity("timer");
+    em.AddComponent(timerEntity, timerComp);
+
 
     // Setup Camera
     ECSEngine::EntityID camID = em.CreateEntity("camera");
     ECSEngine::CameraComponent camComp{};
     //fixedy is middle of screen. 
     float fixedY = 896.0f / 2;
-    ECSEngine::Rect window = engine.GetWindowManager().GetWindowBounds();
+    
     camComp.position = ECSEngine::Point2D(spawn.x +1000,fixedY);
     //14 rows
     camComp.worldUnitsPerPixel = (14.0f*64.0f)/768.0f;
@@ -885,6 +950,7 @@ std::shared_ptr<Scene> MakeGameScene(View& engine,int level, int startscore) {
     sm.AddSystem(std::make_unique<ECSEngine::MovementSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CollisionSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::ScoreSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::TimerSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::FlockSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
@@ -924,7 +990,7 @@ class MenuSystem : public ECSEngine::System<COMPONENTS>{
 
             if(enterPressed){
                 engine->PopScene();
-                engine->AddScene(MakeGameScene(*engine,0,0));
+                engine->AddScene(MakeGameScene(*engine,0,0,0.0f));
             }
 
             
@@ -1001,7 +1067,6 @@ int main(int argc, char* argv[]) {
     engine.GetSoundManager().RegisterSound(gResourcePath + "sfx_gem.ogg", "gem");
     engine.GetSoundManager().RegisterSound(gResourcePath + "sfx_jump-high.ogg", "highJump");
     engine.GetSoundManager().RegisterSound(gResourcePath + "sfx_jump.ogg", "jump");
-    //engine.AddScene(MakeGameScene(engine));
     engine.AddScene(MakeMenuScene(engine));
     engine.Run();
     return 0;
